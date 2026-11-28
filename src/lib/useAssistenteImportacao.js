@@ -136,6 +136,8 @@ export function useAssistenteImportacao(store, inicial = null) {
     })
   }
   const decidir = (id, decisao) => atualizarLinha(id, decisaoPatch(decisao))
+  // mesma divisão (ou nenhuma, com null) em várias linhas de uma vez
+  const dividirVarias = (ids, dividirCom) => { const set = new Set(ids); setLinhas((ls) => ls.map((l) => (set.has(l._id) ? { ...l, dividirCom: dividirCom || undefined } : l))) }
   // aba "Só no app": a pessoa confirma que uma linha do arquivo é a compra que já estava lançada (mesmo valor, outro nome) ou descarta a sugestão
   const [paresDispensados, setParesDispensados] = useState(() => new Set())
   const vincularLinha = (linhaId, compraId) => atualizarLinha(linhaId, { vinculoManual: compraId, ...decisaoPatch('mesma') })
@@ -350,6 +352,6 @@ export function useAssistenteImportacao(store, inicial = null) {
   return {
     etapa, maxEtapa, irPara, arquivo, linhas, cartaoId, mesFatura, modoValor, importacaoId, lendo, erro, setErro, confirmando, resultado, rascunhos, importadas, conciliando, bancoV2, salvoEm, faturaMesOk,
     analise, plano, cartoes, categorias, pessoas, fechamentos: store.fechamentos || [],
-    ajustesCompras, divisoesAGravar, nomesDivisao, divisoesOk, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
+    ajustesCompras, dividirVarias, divisoesAGravar, nomesDivisao, divisoesOk, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
   }
 }

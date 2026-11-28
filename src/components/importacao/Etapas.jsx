@@ -4,6 +4,8 @@ import PainelConciliacao from './PainelConciliacao'
 import LinhaManual from './LinhaManual'
 import { fmt, mesLabel, corPessoa } from '../../lib/utils'
 import { valorParcelaLinha, resumirAnalise } from '../../lib/importacao'
+import { divisaoDaLinha, parcelasDaCompraDaLinha } from '../../lib/divisaoImportacao'
+import CampoDinheiro from '../ui/CampoDinheiro'
 import { reaisParaCentavos } from '../../lib/aulas'
 import { pendenciasDoLote } from '../../lib/importacaoLote'
 import { detalheDiferenca } from '../../lib/conciliacaoFatura'
@@ -187,6 +189,55 @@ function RelacionarManual({ d, a, linhas, onRelacionar }) {
   )
 }
 
+// Dividir várias linhas novas de uma vez com a mesma pessoa e a mesma regra (ex.: tudo do mercado, metade para a Mãe).
+function DividirVarias({ a, marcadas, aoConcluir }) {
+  const [pessoa, setPessoa] = useState('')
+  const [tipo, setTipo] = useState('percentual')
+  const [valor, setValor] = useState('')
+  const rascunho = { pessoa, tipo, valor }
+  const avaliadas = marcadas.map((l) => ({ l, d: divisaoDaLinha({ ...l, dividirCom: rascunho }, a.modoValor) }))
+  const validas = avaliadas.filter((x) => x.d)
+  const invalidas = avaliadas.length - validas.length
+  const temParcelada = marcadas.some((l) => parcelasDaCompraDaLinha(l) > 1)
+  const nomes = a.nomesDivisao || []
+  const pronto = pessoa.trim() && Number(valor) > 0
+  return (
+    <div className="card imp-lote-dividir" role="region" aria-label="Dividir as linhas selecionadas">
+      <b>Dividir {marcadas.length} {marcadas.length === 1 ? 'linha selecionada' : 'linhas selecionadas'} com outra pessoa</b>
+      <div className="dv-nomes">
+        {nomes.map((nm) => <button key={nm} type="button" className={`btn btn-sm ${pessoa === nm ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={pessoa === nm} onClick={() => setPessoa(nm)}>{nm}</button>)}
+      </div>
+      <div className="imp-grade-campos">
+        <label>Quem paga a parte<input value={pessoa} onChange={(e) => setPessoa(e.target.value)} placeholder="ex.: Mãe" /></label>
+        <label>Como informar
+          <select value={tipo} onChange={(e) => { setTipo(e.target.value); setValor('') }}>
+            <option value="percentual">Em porcentagem de cada compra</option>
+            {temParcelada && <option value="parcela">Em reais por parcela</option>}
+            <option value="total">Em reais (total de cada compra)</option>
+          </select>
+        </label>
+        <label>{tipo === 'percentual' ? 'Porcentagem (%)' : tipo === 'parcela' ? 'Valor dela por parcela (R$)' : 'Valor dela (R$)'}
+          <CampoDinheiro value={valor} onChange={setValor} prefixo={tipo === 'percentual' ? null : 'R$'} placeholder={tipo === 'percentual' ? '50' : '0,00'} aria-label="Valor da divisão" />
+        </label>
+      </div>
+      <div className="imp-acoes">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setTipo('percentual'); setValor('50') }}>Metade (50%)</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setTipo('percentual'); setValor('100') }}>Tudo dela (100%)</button>
+      </div>
+      {pronto && (
+        <p className="cad-sub" style={{ margin: 0 }} role="status">
+          {pessoa} paga <b>{fmt(validas.reduce((t, x) => t + x.d.parte, 0))}</b> no total de {fmt(validas.reduce((t, x) => t + x.d.total, 0))}.
+          {invalidas > 0 && <span style={{ color: 'var(--cor-aviso)' }}> {invalidas} {invalidas === 1 ? 'linha não pode' : 'linhas não podem'} receber essa divisão (valor maior que a compra ou a própria pessoa é a dona) e {invalidas === 1 ? 'será ignorada' : 'serão ignoradas'}.</span>}
+        </p>
+      )}
+      <div className="imp-acoes">
+        <button type="button" className="btn btn-primary btn-sm" disabled={!pronto || !validas.length} onClick={() => { a.dividirVarias(validas.map((x) => x.l._id), rascunho); aoConcluir(`Divisão aplicada a ${validas.length} ${validas.length === 1 ? 'linha' : 'linhas'}.`) }}>Aplicar a {validas.length} {validas.length === 1 ? 'linha' : 'linhas'}</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const ids = marcadas.filter((l) => l.dividirCom).map((l) => l._id); a.dividirVarias(ids, null); aoConcluir(ids.length ? `Divisão tirada de ${ids.length} ${ids.length === 1 ? 'linha' : 'linhas'}.` : 'Nenhuma das selecionadas tinha divisão.') }}>Tirar a divisão das selecionadas</button>
+      </div>
+    </div>
+  )
+}
+
 export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
   const { analise } = a
   const [filtro, setFiltro] = useState(filtroInicial || (analise?.contadores.revisao ? 'revisao' : 'novas'))
@@ -197,6 +248,9 @@ export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
     const ids = analise?.grupos.revisao.map((l) => l._id) || []
     if (ids.some((id) => !resolvidas.has(id))) setResolvidas((r) => new Set([...r, ...ids]))
   }, [analise, resolvidas])
+  const [modoSel, setModoSel] = useState(false)
+  const [sel, setSel] = useState(() => new Set())
+  const [avisoLote, setAvisoLote] = useState('')
   const lista = useMemo(() => {
     if (!analise) return []
     const g = analise.grupos
@@ -219,6 +273,18 @@ export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
         {pills.map(([k, rot]) => <button key={k} type="button" className={`btn btn-sm ${filtro === k ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{rot}</button>)}
       </div>
 
+      {filtro === 'novas' && a.divisoesOk && lista.length > 1 && (
+        <div className="imp-lote-barra">
+          <button type="button" className={`btn btn-sm ${modoSel ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={modoSel} onClick={() => { setModoSel((v) => !v); setSel(new Set()); setAvisoLote('') }}>{modoSel ? 'Sair da seleção' : 'Selecionar várias para dividir'}</button>
+          {modoSel && <>
+            <button type="button" className="link-btn" onClick={() => setSel(new Set(lista.map((l) => l._id)))}>Todas</button>
+            <button type="button" className="link-btn" onClick={() => setSel(new Set())}>Limpar</button>
+            <span className="cad-sub">{sel.size} {sel.size === 1 ? 'selecionada' : 'selecionadas'}</span>
+          </>}
+        </div>
+      )}
+      {filtro === 'novas' && modoSel && sel.size > 0 && <DividirVarias a={a} marcadas={lista.filter((l) => sel.has(l._id))} aoConcluir={(msg) => { setAvisoLote(msg); setSel(new Set()) }} />}
+      {avisoLote && <div className="alert alert-green" role="status">{avisoLote}</div>}
       {filtro === 'revisao' && c.revisao === 0 && <div className="card"><div className="empty" style={{ padding: 14 }}>Nenhuma pendência de revisão. ✓{lista.length > 0 && ' As linhas que você resolveu continuam aqui até confirmar.'}</div></div>}
       {filtro === 'revisao' && lista.length > 0 && <p className="cad-sub">Nada é gravado agora: as compras só entram quando você confirmar a importação, no último passo.</p>}
       {filtro === 'app' ? (
@@ -255,7 +321,10 @@ export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
         )
       ) : (
         lista.map((l) => (
-          <CartaoLinha key={l._id} l={l} aberto={l.grupo === 'revisao'} valorLinha={valorParcelaLinha(l, a.modoValor)} mesFatura={a.mesFatura} cartaoId={a.cartaoId} cartoes={a.cartoes} fechamentos={a.fechamentos} categorias={a.categorias} pessoas={a.pessoas} bancoV2={a.bancoV2 !== false} modoValor={a.modoValor} acoes={acoes} nomesDivisao={a.nomesDivisao} divisoesOk={!!a.divisoesOk} />
+          <div key={l._id} className={modoSel && filtro === 'novas' ? 'imp-sel-linha' : undefined}>
+            {modoSel && filtro === 'novas' && <label className="imp-sel-check"><input type="checkbox" checked={sel.has(l._id)} onChange={(e) => setSel((s0) => { const n = new Set(s0); if (e.target.checked) n.add(l._id); else n.delete(l._id); return n })} aria-label={`Selecionar ${l.identificacao?.trim() || l.descricao}`} /></label>}
+          <CartaoLinha l={l} aberto={l.grupo === 'revisao'} valorLinha={valorParcelaLinha(l, a.modoValor)} mesFatura={a.mesFatura} cartaoId={a.cartaoId} cartoes={a.cartoes} fechamentos={a.fechamentos} categorias={a.categorias} pessoas={a.pessoas} bancoV2={a.bancoV2 !== false} modoValor={a.modoValor} acoes={acoes} nomesDivisao={a.nomesDivisao} divisoesOk={!!a.divisoesOk} />
+          </div>
         ))
       )}
       <div className="imp-navegacao"><button type="button" className="btn btn-ghost" onClick={() => a.irPara(2)}>← Voltar</button><button type="button" className="btn btn-primary" onClick={() => a.irPara(4)}>Continuar para confirmar →</button></div>
