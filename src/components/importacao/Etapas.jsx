@@ -255,7 +255,7 @@ export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
         )
       ) : (
         lista.map((l) => (
-          <CartaoLinha key={l._id} l={l} aberto={l.grupo === 'revisao'} valorLinha={valorParcelaLinha(l, a.modoValor)} mesFatura={a.mesFatura} cartaoId={a.cartaoId} cartoes={a.cartoes} fechamentos={a.fechamentos} categorias={a.categorias} pessoas={a.pessoas} bancoV2={a.bancoV2 !== false} modoValor={a.modoValor} acoes={acoes} />
+          <CartaoLinha key={l._id} l={l} aberto={l.grupo === 'revisao'} valorLinha={valorParcelaLinha(l, a.modoValor)} mesFatura={a.mesFatura} cartaoId={a.cartaoId} cartoes={a.cartoes} fechamentos={a.fechamentos} categorias={a.categorias} pessoas={a.pessoas} bancoV2={a.bancoV2 !== false} modoValor={a.modoValor} acoes={acoes} nomesDivisao={a.nomesDivisao} divisoesOk={!!a.divisoesOk} />
         ))
       )}
       <div className="imp-navegacao"><button type="button" className="btn btn-ghost" onClick={() => a.irPara(2)}>← Voltar</button><button type="button" className="btn btn-primary" onClick={() => a.irPara(4)}>Continuar para confirmar →</button></div>
@@ -319,6 +319,12 @@ export function EtapaConfirmar({ a }) {
           {gravar.mover.length > 0 && (
             <div><b>{gravar.mover.length} compra{gravar.mover.length === 1 ? '' : 's'} movida{gravar.mover.length === 1 ? '' : 's'} para esta fatura</b>
               <ul className="imp-lista">{gravar.mover.map((m) => <li key={m.compra_id}>{m.descricao}: {m.fatura_mes_anterior ? mesLabel(m.fatura_mes_anterior) : 'fatura automática'} → {mesLabel(m.fatura_mes)} <span className="mono">{fmt(m.valor)}</span></li>)}</ul>
+            </div>
+          )}
+          {a.divisoesAGravar?.length > 0 && (
+            <div><b>{a.divisoesAGravar.length} divis{a.divisoesAGravar.length === 1 ? 'ão' : 'ões'} com outras pessoas, depois da importação</b>
+              <ul className="imp-lista">{a.divisoesAGravar.map((x) => <li key={x.linhaId}>{x.nome}: <b>{x.pessoa}</b> paga <span className="mono">{fmt(x.parte)}</span> {x.modo === 'percentual' ? <span className="cad-sub">({x.valor}%)</span> : null} · sua parte <span className="mono">{fmt(x.total - x.parte)}</span></li>)}</ul>
+              <div className="cad-sub">A fatura e a compra ficam com o valor cheio; a parte da outra pessoa fica "a receber" em Divididos.</div>
             </div>
           )}
           {a.ajustesCompras?.length > 0 && (
@@ -398,6 +404,7 @@ export function Resultado({ a, aoVerFaturas }) {
         <b>{r.tipo === 'ok' ? '✓ ' : ''}{r.titulo}</b>
         <div style={{ fontSize: 13, marginTop: 4 }}>{r.detalhe}</div>
         {r.fixos && <div style={{ fontSize: 13, marginTop: 6 }}>🔁 {r.fixos}</div>}
+        {r.divisoes && <div style={{ fontSize: 13, marginTop: 6 }}>👥 {r.divisoes}</div>}
         {r.comprasAjuste && <div style={{ fontSize: 13, marginTop: 6 }}>✏️ {r.comprasAjuste}</div>}
         {r.fixosAjuste && <div style={{ fontSize: 13, marginTop: 6 }}>🔁 {r.fixosAjuste}</div>}
         {r.aviso && <div style={{ fontSize: 12, marginTop: 6 }}>⚠ {r.aviso}</div>}

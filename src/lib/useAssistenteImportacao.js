@@ -7,6 +7,7 @@ import { lerFaturaPdf } from './automacoes'
 import { explicarErro } from './erros'
 import { analisarFatura, decisaoPatch } from './conciliacaoFatura'
 import { ehCompraDividida } from './planoImportacao'
+import { divisaoDaLinha } from './divisaoImportacao'
 import { COLUNAS_ESPERADAS, prepararLinhas, reanalisar } from './leituraFatura'
 import { montarPlano } from './planoImportacao'
 import { chaveDoArquivo, novoIdImportacao, salvarRascunho, descartarRascunho, listarRascunhos, listarImportadas, registrosDoLote, textoResultado } from './importacaoLote'
@@ -16,13 +17,13 @@ import { indexarAliases } from './estabelecimento'
 import { recorrenciasAntesDaFatura, recorrenciaDaLinha, contaFixaDaLinha } from './recorrenciaImportacao'
 
 const MAX_PDF = 3 * 1024 * 1024
-const CAMPOS_DE_TRABALHO = ['_id', 'data', 'descricao', 'descricaoOriginal', 'identificacao', 'identificacaoSugerida', 'valor', 'categoria', 'subcategoria', 'sugerida', 'fonteSugestao', 'parcela_atual', 'parcela_total', 'cartaoNome', 'cartao_id', 'pessoa', 'pessoaManual', 'ajusteNome', 'ajusteCategoria', 'ajustePessoa', 'vinculoManual', 'vinculoFixoManual', 'observacao', 'incluir', 'incluirManual', 'decisao', 'parcelamentoConfirmado', 'parcelamentoOpcao', 'naturezaManual', 'manual']
+const CAMPOS_DE_TRABALHO = ['_id', 'data', 'descricao', 'descricaoOriginal', 'identificacao', 'identificacaoSugerida', 'valor', 'categoria', 'subcategoria', 'sugerida', 'fonteSugestao', 'parcela_atual', 'parcela_total', 'cartaoNome', 'cartao_id', 'pessoa', 'pessoaManual', 'ajusteNome', 'ajusteCategoria', 'ajustePessoa', 'vinculoManual', 'vinculoFixoManual', 'dividirCom', 'observacao', 'incluir', 'incluirManual', 'decisao', 'parcelamentoConfirmado', 'parcelamentoOpcao', 'naturezaManual', 'manual']
 const enxuta = (l) => Object.fromEntries(CAMPOS_DE_TRABALHO.filter((k) => l[k] !== undefined).map((k) => [k, l[k]]))
 const maisComum = (xs) => { const c = {}; xs.filter(Boolean).forEach((x) => { c[x] = (c[x] || 0) + 1 }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || '' }
 
 // `inicial` (para testes e pré-visualização): { registros, nome, origem, totalBanco, etapa } carrega o arquivo já na primeira renderização.
 export function useAssistenteImportacao(store, inicial = null) {
-  const { cartoes, categorias, compras, pessoas, fixos = [], regras = [], aliases = [], importarFatura, conciliarFatura, updateCompra, delCompra, addFixo, updateFixo, definirValorFixo, fixosValoresOk } = store
+  const { cartoes, categorias, compras, pessoas, fixos = [], regras = [], aliases = [], importarFatura, conciliarFatura, updateCompra, delCompra, addDivisao, divisoesOk, divisoes = [], addFixo, updateFixo, definirValorFixo, fixosValoresOk } = store
   const faturaMesOk = compras.some((c) => 'fatura_mes' in c)
 
   const pre = useRef(null)
@@ -200,6 +201,11 @@ export function useAssistenteImportacao(store, inicial = null) {
     await delCompra?.(c.id)
   }
 
+  // divisões pedidas na importação ("a Mãe paga 50%"): registradas em Divididos depois que as compras existem (mesma ordem das compras criadas)
+  const novasSelecionadas = useMemo(() => (analise?.linhas || []).filter((l) => l.grupo === 'nova' && l.selecionada), [analise])
+  const divisoesAGravar = useMemo(() => (divisoesOk ? novasSelecionadas.map((l, indice) => ({ l, indice, d: divisaoDaLinha(l, modoValor) })).filter((x) => x.d).map(({ l, indice, d }) => ({ linhaId: l._id, indice, nome: l.identificacao?.trim() || l.descricao, ...d })) : []), [novasSelecionadas, modoValor, divisoesOk])
+  const nomesDivisao = useMemo(() => [...new Set([...pessoas.map((p) => p.nome), ...divisoes.map((d) => d.pessoa)])].filter(Boolean), [pessoas, divisoes])
+
   // correções de nome/categoria pedidas em linhas que já têm compra lançada no app (a pessoa editou na conciliação): aplicadas depois da importação
   const ajustesCompras = useMemo(() => (analise?.linhas || []).filter((l) => l.grupo === 'registrada' && l.correspondencia?.compra && (l.ajusteNome || l.ajusteCategoria || l.ajustePessoa)).flatMap((l) => {
     const c = l.correspondencia.compra
@@ -312,6 +318,17 @@ export function useAssistenteImportacao(store, inicial = null) {
           r = { ...r, fixosAjustadas: ajustadas, fixosAjusteFalhou: falharam }
         }
       }
+      if (!r.repetida && !r.somenteAjustes && !conciliando && divisoesAGravar.length && typeof addDivisao === 'function') {
+        // as compras novas voltam em r.ids, na mesma ordem em que foram enviadas
+        let feitas = 0
+        let falharam = 0
+        for (const x of divisoesAGravar) {
+          const compraId = Array.isArray(r.ids) && r.ids.length === novasSelecionadas.length ? r.ids[x.indice] : null
+          if (!compraId) { falharam++; continue }
+          try { (await addDivisao({ tipo: 'compra', ref_id: compraId, pessoa: x.pessoa, modo: x.modo, valor: x.valor, observacao: 'Dividida na importação da fatura' })) === false ? falharam++ : feitas++ } catch { falharam++ }
+        }
+        r = { ...r, divisoesCriadas: feitas, divisoesFalharam: falharam }
+      }
       if (!r.repetida && ajustesCompras.length && typeof updateCompra === 'function') {
         let feitas = 0
         let falharam = 0
@@ -333,6 +350,6 @@ export function useAssistenteImportacao(store, inicial = null) {
   return {
     etapa, maxEtapa, irPara, arquivo, linhas, cartaoId, mesFatura, modoValor, importacaoId, lendo, erro, setErro, confirmando, resultado, rascunhos, importadas, conciliando, bancoV2, salvoEm, faturaMesOk,
     analise, plano, cartoes, categorias, pessoas, fechamentos: store.fechamentos || [],
-    ajustesCompras, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
+    ajustesCompras, divisoesAGravar, nomesDivisao, divisoesOk, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
   }
 }
