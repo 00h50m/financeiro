@@ -1479,3 +1479,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .ini-hero-ajuste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 12px; }
 .ini-hero { position: relative; } .ini-hero-ajustar { position: absolute; top: 10px; right: 14px; font-size: 12px; }
 .imp-dividir { margin: 8px 0; padding: 8px 10px; border: 1px dashed var(--border); border-radius: var(--raio-md); } .imp-dividir summary { cursor: pointer; font-weight: 600; font-size: 13px; min-height: 28px; display: flex; align-items: center; }
+.imp-lote-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.imp-lote-dividir { padding: 12px 14px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.imp-sel-linha { display: flex; align-items: flex-start; gap: 8px; } .imp-sel-linha > article { flex: 1; min-width: 0; }
+.imp-sel-check { display: flex; align-items: center; justify-content: center; min-width: var(--alvo-toque); min-height: var(--alvo-toque); cursor: pointer; } .imp-sel-check input { width: 20px; height: 20px; }
