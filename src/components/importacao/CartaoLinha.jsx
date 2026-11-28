@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Comparativo from './Comparativo'
 import { fmt, mesLabel, corPessoa } from '../../lib/utils'
+import { divisaoDaLinha, totalDaCompraDaLinha, parcelasDaCompraDaLinha } from '../../lib/divisaoImportacao'
+import CampoDinheiro from '../ui/CampoDinheiro'
 import { MOTIVO, ROTULO_MOTIVO } from '../../lib/conciliacaoFatura'
 import ParcelamentoPrevia from './ParcelamentoPrevia'
 import { ehCompraDividida } from '../../lib/planoImportacao'
@@ -23,7 +25,48 @@ function situacao(l) {
   return ['badge-amber', ROTULO_MOTIVO[l.motivos[0]] || 'Revisar']
 }
 
-export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesFatura, cartaoId, cartoes, fechamentos = [], categorias, pessoas, bancoV2, modoValor, acoes }) {
+// Dividir a linha com outra pessoa (ex.: "a Mãe paga 50%"). A compra entra com o valor cheio da fatura e a divisão é registrada em Divididos depois da importação.
+function DividirLinha({ l, nomes, modoValor, atualizarLinha }) {
+  const d = l.dividirCom || { pessoa: '', tipo: 'percentual', valor: '' }
+  const pronta = divisaoDaLinha(l, modoValor)
+  const total = totalDaCompraDaLinha(l, modoValor)
+  const n = parcelasDaCompraDaLinha(l)
+  const mudar = (patch) => atualizarLinha(l._id, { dividirCom: { ...d, ...patch } })
+  const limpar = () => atualizarLinha(l._id, { dividirCom: undefined })
+  const outros = nomes.filter((x) => x !== l.pessoa)
+  const incompleta = l.dividirCom && !pronta
+  return (
+    <details className="imp-dividir" open={!!l.dividirCom}>
+      <summary>{pronta ? `Dividida com ${pronta.pessoa}: ${fmt(pronta.parte)}` : 'Dividir com outra pessoa'}</summary>
+      <p className="cad-sub" style={{ margin: '6px 0' }}>A compra entra com o valor cheio da fatura ({fmt(total)}{n > 1 ? `, ${n}× de ${fmt(total / n)}` : ''}) e a parte da outra pessoa fica "a receber" em Divididos. O teto e as categorias contam só a sua parte.</p>
+      <div className="dv-nomes">
+        {outros.map((nm) => <button key={nm} type="button" className={`btn btn-sm ${d.pessoa === nm ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={d.pessoa === nm} onClick={() => mudar({ pessoa: nm })}>{nm}</button>)}
+      </div>
+      <div className="imp-grade-campos">
+        <label>Quem paga a parte<input value={d.pessoa} onChange={(e) => mudar({ pessoa: e.target.value })} placeholder="ex.: Mãe" list={`imp-dv-${l._id}`} /><datalist id={`imp-dv-${l._id}`}>{outros.map((nm) => <option key={nm} value={nm} />)}</datalist></label>
+        <label>Como informar
+          <select value={d.tipo} onChange={(e) => mudar({ tipo: e.target.value, valor: '' })}>
+            <option value="percentual">Em porcentagem</option>
+            {n > 1 && <option value="parcela">Em reais por parcela</option>}
+            <option value="total">Em reais (total da compra)</option>
+          </select>
+        </label>
+        <label>{d.tipo === 'percentual' ? 'Porcentagem (%)' : d.tipo === 'parcela' ? 'Valor dela por parcela (R$)' : 'Valor dela (R$)'}
+          <CampoDinheiro value={d.valor} onChange={(v) => mudar({ valor: v })} prefixo={d.tipo === 'percentual' ? null : 'R$'} placeholder={d.tipo === 'percentual' ? '50' : '0,00'} aria-label="Valor da divisão" />
+        </label>
+      </div>
+      <div className="imp-acoes">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => mudar({ tipo: 'percentual', valor: '50' })}>Metade (50%)</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => mudar({ tipo: 'percentual', valor: '100' })}>Tudo dela (100%)</button>
+        {l.dividirCom && <button type="button" className="link-btn" onClick={limpar}>não dividir</button>}
+      </div>
+      {pronta && <p className="cad-sub" style={{ margin: '4px 0 0' }}>{pronta.pessoa} paga <b>{fmt(pronta.parte)}</b>; a sua parte fica <b>{fmt(total - pronta.parte)}</b>.</p>}
+      {incompleta && <p className="cad-sub" style={{ margin: '4px 0 0', color: 'var(--cor-aviso)' }}>Divisão incompleta: informe quem paga e um valor que não passe da compra. Enquanto isso, ela não será registrada.</p>}
+    </details>
+  )
+}
+
+export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesFatura, cartaoId, cartoes, fechamentos = [], categorias, pessoas, bancoV2, modoValor, acoes, nomesDivisao = [], divisoesOk = false }) {
   const [aberto, setAberto] = useState(abertoInicial)
   const { atualizarLinha, decidir, escolherParcelamento, mudarCategoria } = acoes
   const [cor, texto] = situacao(l)
@@ -59,7 +102,7 @@ export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesF
       </button>
       <div className="imp-linha-meta">
         <span className="cad-sub">{catMostrada.c ? `${catMostrada.c}${catMostrada.s ? ` › ${catMostrada.s}` : ''}` : 'sem categoria'}{emAndamento ? ` · parcela ${l.parcela_atual}/${l.parcela_total}` : Number(l.parcela_total) > 1 ? ` · 1/${l.parcela_total}` : ''}{l.natureza === 'credito' ? ' · estorno/crédito' : l.natureza === 'encargo' ? ' · encargo' : ''}{l.repetidaNoArquivo ? ' · repetida no arquivo' : ''}</span>
-        <span className="imp-selos">{recorrente && <span className="badge badge-blue" title="Aparece todo mês: pode virar conta fixa">recorrente</span>}{pessoaMostrada && <span className={`badge badge-${corPessoa(pessoas, pessoaMostrada)}`} title="Pessoa do lançamento">{pessoaMostrada}</span>}<span className={`badge ${cor}`}>{texto}</span></span>
+        <span className="imp-selos">{recorrente && <span className="badge badge-blue" title="Aparece todo mês: pode virar conta fixa">recorrente</span>}{l.grupo === 'nova' && divisaoDaLinha(l, modoValor) && <span className="badge badge-blue" title="Será registrada em Divididos depois da importação">dividida · {divisaoDaLinha(l, modoValor).pessoa}</span>}{pessoaMostrada && <span className={`badge badge-${corPessoa(pessoas, pessoaMostrada)}`} title="Pessoa do lançamento">{pessoaMostrada}</span>}<span className={`badge ${cor}`}>{texto}</span></span>
       </div>
 
       {aberto && (
@@ -152,6 +195,7 @@ export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesF
           {(l.grupo === 'nova' || motivo === 'dados_incompletos' || motivo === 'parcelamento_sem_registro') && (
             <div className="imp-campos">
               {l.grupo === 'nova' && <label className="imp-importar"><input type="checkbox" checked={l.incluir !== false} onChange={(e) => atualizarLinha(l._id, { incluir: e.target.checked, incluirManual: true })} /> Importar esta linha</label>}
+              {l.grupo === 'nova' && divisoesOk && l.incluir !== false && <DividirLinha l={l} nomes={nomesDivisao} modoValor={modoValor} atualizarLinha={atualizarLinha} />}
               <details className="imp-editar" open={motivo === 'dados_incompletos'}>
                 <summary>Editar dados da compra</summary>
                 <div className="imp-grade-campos">
