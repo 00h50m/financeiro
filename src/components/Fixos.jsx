@@ -388,8 +388,8 @@ export default function Fixos({ store }) {
                 Última cobrança em {mesLabel(form.mes_fim)} — a partir do mês seguinte, some sozinho do comprometido e da lista de Pagamentos.
               </div>
             )}
-            <FaltaPreencher itens={[['o nome', !!form.nome], ['o valor', !!form.valor], ['a categoria', !!form.categoria]]} />
             <div className="modal-footer">
+              <FaltaPreencher itens={[['o nome', !!form.nome], ['o valor', !!form.valor], ['a categoria', !!form.categoria]]} />
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={!ok}>
                 {saving ? 'Salvando...' : 'Salvar'}

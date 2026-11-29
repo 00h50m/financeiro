@@ -269,8 +269,8 @@ export default function Faturas({ store, irPara }) {
                 )}
               </div>
             )}
-            {erros.length > 0 && <div className="falta-preencher falta" role="status" aria-live="polite">{erros[0]}</div>}
             <div className="modal-footer">
+              {erros.length > 0 && <div className="falta-preencher falta" role="status" aria-live="polite">{erros[0]}</div>}
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={erros.length > 0 || saving}>
                 {saving ? 'Salvando...' : editId ? 'Salvar alterações' : 'Salvar fatura'}

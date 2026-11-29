@@ -185,8 +185,8 @@ export default function ModalAluno({ store, aluno, onClose, onPausar, inicialAvu
             </div>
           </div>
         )}
-        <FaltaPreencher itens={[['o nome', !!f.nome.trim()], ['o valor da hora', valorCent != null && valorCent >= 0], ['a data de início', !!f.inicio], ...(tipo === 'avulso' ? [] : [['pelo menos um dia da semana', limpas.length > 0]])]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['o nome', !!f.nome.trim()], ['o valor da hora', valorCent != null && valorCent >= 0], ['a data de início', !!f.inicio], ...(tipo === 'avulso' ? [] : [['pelo menos um dia da semana', limpas.length > 0]])]} />
           {edicao && aluno.ativo === false && <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={reativar}>Reativar aluno</button>}
           {edicao && aluno.ativo !== false && !encerrando && (
             <span style={{ marginRight: 'auto', display: 'flex', gap: 6, flexWrap: 'wrap' }}>

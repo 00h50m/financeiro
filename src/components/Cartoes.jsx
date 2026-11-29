@@ -116,8 +116,8 @@ export default function Cartoes({ store }) {
                 Compras até dia {form.fechamento} → fatura do mês atual. Após o dia {form.fechamento} → fatura do mês seguinte.
               </div>
             )}
-            <FaltaPreencher itens={[['o nome do cartão', !!form.nome]]} />
             <div className="modal-footer">
+              <FaltaPreencher itens={[['o nome do cartão', !!form.nome]]} />
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={!form.nome || saving}>
                 {saving ? 'Salvando...' : 'Salvar cartão'}

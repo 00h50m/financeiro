@@ -44,8 +44,8 @@ export default function ModalVenda({ produtoInicial = '', produtos, clientes, on
         </div>
         {produto && qtd > Number(produto.estoque) && <div className="alert alert-amber">Só há {produto.estoque} em estoque. Dá para vender mesmo assim (o estoque fica negativo até você repor).</div>}
         {valido && <div className="cad-sub">Total: <b>{fmt((cent * qtd) / 100)}</b></div>}
-        <FaltaPreencher itens={[['o produto', !!produto], ['o valor', cent != null], ['a quantidade', qtd >= 1]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['o produto', !!produto], ['o valor', cent != null], ['a quantidade', qtd >= 1]]} />
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" onClick={salvar} disabled={!valido || salvando}>{salvando ? 'Salvando...' : 'Registrar venda'}</button>
         </div>

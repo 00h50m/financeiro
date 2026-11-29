@@ -261,8 +261,8 @@ function EditarDivisao({ store, divisao, nomes, aoFechar }) {
         </div>
         {parte > 0 && !excede && <div className="alert alert-blue">{pessoa.trim() || 'A pessoa'} paga {fmt(parte)}{divisao.tipo === 'fixo' ? ' por mês' : ''}.</div>}
         {excede && <div className="alert alert-red">A soma das partes passa do valor do item ({fmt(base)}). Diminua o valor.</div>}
-        <FaltaPreencher itens={[['a pessoa', !!pessoa.trim()], ['o valor', v > 0]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['a pessoa', !!pessoa.trim()], ['o valor', v > 0]]} />
           <button type="button" className="btn btn-ghost" onClick={aoFechar}>Cancelar</button>
           <button type="button" className="btn btn-primary" disabled={!valido || !mudou || salvando} onClick={salvar}>{salvando ? 'Salvando…' : 'Salvar alterações'}</button>
         </div>

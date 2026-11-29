@@ -363,8 +363,8 @@ export default function ModalCompra({
           <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: -8, marginBottom: 14 }}>{errosDivisao[0]}</div>
         )}
 
-        <FaltaPreencher itens={[['a descrição', !!f.descricao], ['o valor', Number(f.valor_total) > 0], ['as parcelas (1 a 60)', parcelasOk], ['a data', !!f.data_compra], ...(dividir ? [['a divisão por categorias fechando o valor', errosDivisao.length === 0]] : [['a categoria', !!f.categoria]])]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['a descrição', !!f.descricao], ['o valor', Number(f.valor_total) > 0], ['as parcelas (1 a 60)', parcelasOk], ['a data', !!f.data_compra], ...(dividir ? [['a divisão por categorias fechando o valor', errosDivisao.length === 0]] : [['a categoria', !!f.categoria]])]} />
           <button className="btn btn-ghost" onClick={onClose}>{itensLancados > 0 && !emEdicao ? 'Concluir' : 'Cancelar'}</button>
           {!emEdicao && !dividir && (
             <button className="btn btn-ghost" onClick={() => save(false)} disabled={!ok}>

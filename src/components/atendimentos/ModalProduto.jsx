@@ -34,8 +34,8 @@ export default function ModalProduto({ produto, onSalvar, onRemover, onClose }) 
         </div>
         <div className="form-group" style={{ maxWidth: 200 }}><label>Em estoque</label><input type="number" step="1" value={f.estoque} onChange={set('estoque')} /></div>
         {preco != null && <div className="cad-sub">Lucro por unidade: <b>{fmt(Math.max(0, (preco - (custo || 0)) / 100))}</b></div>}
-        <FaltaPreencher itens={[['o nome', !!f.nome.trim()], ['o preço', preco != null], ['o custo', custo != null], ['o estoque (número inteiro)', Number.isInteger(Number(f.estoque))]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['o nome', !!f.nome.trim()], ['o preço', preco != null], ['o custo', custo != null], ['o estoque (número inteiro)', Number.isInteger(Number(f.estoque))]]} />
           {produto?.id && <span style={{ marginRight: 'auto', display: 'flex', gap: 6 }}><button className="btn btn-ghost" onClick={alternarAtivo}>{produto.ativo === false ? 'Reativar' : 'Inativar'}</button><button className="btn btn-ghost" onClick={remover}>Remover</button></span>}
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" onClick={salvar} disabled={!valido || salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>
