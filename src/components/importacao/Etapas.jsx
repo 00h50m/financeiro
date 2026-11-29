@@ -4,7 +4,7 @@ import PainelConciliacao from './PainelConciliacao'
 import LinhaManual from './LinhaManual'
 import { fmt, mesLabel, corPessoa } from '../../lib/utils'
 import { valorParcelaLinha, resumirAnalise } from '../../lib/importacao'
-import { divisaoDaLinha, parcelasDaCompraDaLinha } from '../../lib/divisaoImportacao'
+import { divisaoDaLinha, parcelasDaCompraDaLinha, totalDaCompraDaLinha, resumoPorPessoa } from '../../lib/divisaoImportacao'
 import CampoDinheiro from '../ui/CampoDinheiro'
 import { reaisParaCentavos } from '../../lib/aulas'
 import { pendenciasDoLote } from '../../lib/importacaoLote'
@@ -238,6 +238,20 @@ function DividirVarias({ a, marcadas, aoConcluir }) {
   )
 }
 
+// Quanto cada pessoa paga desta fatura (divisões marcadas até agora) e quanto fica com você.
+function ResumoDivisoes({ a }) {
+  const r = resumoPorPessoa(a.divisoesAGravar || [])
+  if (!r.qtd) return null
+  const totalFatura = (a.analise?.grupos.novas || []).filter((l) => l.selecionada).reduce((t, l) => t + totalDaCompraDaLinha(l, a.modoValor), 0)
+  return (
+    <div className="imp-resumo-divisoes" role="region" aria-label="Resumo das divisões desta fatura">
+      <span className="imp-rd-titulo">👥 Divisões desta fatura</span>
+      {r.lista.map((x) => <span key={x.pessoa} className="imp-rd-chip"><b>{x.pessoa}</b> <span className="mono">{fmt(x.parte)}</span> <small>{x.qtd} {x.qtd === 1 ? 'compra' : 'compras'}</small></span>)}
+      <span className="imp-rd-voce">Você fica com <b className="mono">{fmt(Math.max(0, totalFatura - r.totalOutros))}</b> das compras novas ({fmt(totalFatura)})</span>
+    </div>
+  )
+}
+
 export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
   const { analise } = a
   const [filtro, setFiltro] = useState(filtroInicial || (analise?.contadores.revisao ? 'revisao' : 'novas'))
@@ -264,11 +278,12 @@ export function EtapaRevisar({ a, filtroInicial, abrirCompra }) {
   if (!analise) return null
   const c = analise.contadores
   const pills = [['revisao', `Revisão (${c.revisao})`], ['novas', `Novas (${c.novas})`], ['registradas', `Registradas (${c.registradas})`], ['app', `Só no app (${c.divergenciasApp})`], ...(c.ignoradas ? [['ignoradas', `Ignoradas (${c.ignoradas})`]] : [])]
-  const acoes = { atualizarLinha: a.atualizarLinha, decidir: a.decidir, escolherParcelamento: a.escolherParcelamento, mudarCategoria: a.mudarCategoria, recorrenciaDe: a.recorrenciaDe, alternarFixo: a.alternarFixo, fixoMarcado: (id) => a.fixosMarcados.has(id) }
+  const acoes = { ultimaDivisao: a.ultimaDivisao, atualizarLinha: a.atualizarLinha, decidir: a.decidir, escolherParcelamento: a.escolherParcelamento, mudarCategoria: a.mudarCategoria, recorrenciaDe: a.recorrenciaDe, alternarFixo: a.alternarFixo, fixoMarcado: (id) => a.fixosMarcados.has(id) }
   return (
     <div className="imp-etapa">
       <PainelConciliacao analise={analise} modo={a.modoValor} aoResolver={a.aoResolver} />
       <LinhaManual a={a} valorSugerido={analise.painel.totalBanco != null && analise.painel.totalExtraido < analise.painel.totalBanco - 0.1 ? Math.round((analise.painel.totalBanco - analise.painel.totalExtraido) * 100) / 100 : null} aoAdicionar={() => setFiltro('novas')} />
+      <ResumoDivisoes a={a} />
       <div className="imp-filtros" role="group" aria-label="Grupos de lançamentos">
         {pills.map(([k, rot]) => <button key={k} type="button" className={`btn btn-sm ${filtro === k ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{rot}</button>)}
       </div>
@@ -392,6 +407,7 @@ export function EtapaConfirmar({ a }) {
           )}
           {a.divisoesAGravar?.length > 0 && (
             <div><b>{a.divisoesAGravar.length} divis{a.divisoesAGravar.length === 1 ? 'ão' : 'ões'} com outras pessoas, depois da importação</b>
+              <div className="cad-sub">{resumoPorPessoa(a.divisoesAGravar).lista.map((x) => `${x.pessoa} ${fmt(x.parte)} (${x.qtd})`).join(' · ')}</div>
               <ul className="imp-lista">{a.divisoesAGravar.map((x) => <li key={x.linhaId}>{x.nome}: <b>{x.pessoa}</b> paga <span className="mono">{fmt(x.parte)}</span> {x.modo === 'percentual' ? <span className="cad-sub">({x.valor}%)</span> : null} · sua parte <span className="mono">{fmt(x.total - x.parte)}</span></li>)}</ul>
               <div className="cad-sub">A fatura e a compra ficam com o valor cheio; a parte da outra pessoa fica "a receber" em Divididos.</div>
             </div>

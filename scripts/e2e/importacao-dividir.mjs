@@ -68,7 +68,7 @@ ok(/incompleta/i.test(await div.innerText()), 'sem valor: avisa que a divisão e
 await div.getByRole('button', { name: 'Metade (50%)' }).click()
 ok(/Dividida com Sabrina: R\$\s?20,00/.test(await div.locator('summary').innerText()), 'metade de R$ 40,00 = R$ 20,00 no resumo')
 ok(/paga R\$\s?20,00/.test(await div.innerText()) && /sua parte fica R\$\s?20,00/.test(await div.innerText()), 'mostra quanto ela paga e a sua parte')
-ok(/dividida/i.test(await padaria.locator('.imp-selos').innerText()), 'o cartão da linha ganha o selo "dividida · Sabrina"')
+ok(/Sabrina 50%/.test(await padaria.locator('.imp-rapida').innerText()), 'a linha mostra a divisão "Sabrina 50%" (sem abrir o cartão)')
 await p.getByRole('button', { name: /Continuar para confirmar/ }).click()
 await p.waitForSelector('.imp-confirmar-grade')
 const grav = (await p.locator('.imp-gravar').innerText()).replace(/\s+/g, ' ')

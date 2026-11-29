@@ -127,7 +127,10 @@ export function useAssistenteImportacao(store, inicial = null) {
   const definirModo = (m) => { setModoValor(m); setLinhas((ls) => ctxAnalise(ls, m)) }
   const definirTotalBanco = (v) => setArquivo((a) => (a ? { ...a, totalBanco: v } : a))
 
+  const [ultimaDivisao, setUltimaDivisao] = useState(null) // a última regra usada ({ pessoa, tipo, valor }): "Repetir" aplica de novo com um toque
+  const lembrarDivisao = (d) => { if (d?.pessoa && Number(d.valor) > 0) setUltimaDivisao({ pessoa: d.pessoa, tipo: d.tipo, valor: d.valor }) }
   function atualizarLinha(id, patch) {
+    if (patch.dividirCom) lembrarDivisao(patch.dividirCom)
     const reavaliar = ['cartao_id', 'data', 'descricao', 'valor', 'decisao', 'naturezaManual'].some((k) => k in patch)
     if ('pessoa' in patch) patch = { ...patch, pessoaManual: true }
     setLinhas((ls) => {
@@ -137,7 +140,7 @@ export function useAssistenteImportacao(store, inicial = null) {
   }
   const decidir = (id, decisao) => atualizarLinha(id, decisaoPatch(decisao))
   // mesma divisão (ou nenhuma, com null) em várias linhas de uma vez
-  const dividirVarias = (ids, dividirCom) => { const set = new Set(ids); setLinhas((ls) => ls.map((l) => (set.has(l._id) ? { ...l, dividirCom: dividirCom || undefined } : l))) }
+  const dividirVarias = (ids, dividirCom) => { lembrarDivisao(dividirCom); const set = new Set(ids); setLinhas((ls) => ls.map((l) => (set.has(l._id) ? { ...l, dividirCom: dividirCom || undefined } : l))) }
   // aba "Só no app": a pessoa confirma que uma linha do arquivo é a compra que já estava lançada (mesmo valor, outro nome) ou descarta a sugestão
   const [paresDispensados, setParesDispensados] = useState(() => new Set())
   const vincularLinha = (linhaId, compraId) => atualizarLinha(linhaId, { vinculoManual: compraId, ...decisaoPatch('mesma') })
@@ -352,6 +355,6 @@ export function useAssistenteImportacao(store, inicial = null) {
   return {
     etapa, maxEtapa, irPara, arquivo, linhas, cartaoId, mesFatura, modoValor, importacaoId, lendo, erro, setErro, confirmando, resultado, rascunhos, importadas, conciliando, bancoV2, salvoEm, faturaMesOk,
     analise, plano, cartoes, categorias, pessoas, fechamentos: store.fechamentos || [],
-    ajustesCompras, dividirVarias, divisoesAGravar, nomesDivisao, divisoesOk, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
+    ajustesCompras, dividirVarias, ultimaDivisao, divisoesAGravar, nomesDivisao, divisoesOk, excluirCompra, vincularLinha, vincularLinhaFixo, dispensarPar, paresDispensados, abrirCsv, abrirPdf, definirCartao, definirMes, definirModo, definirTotalBanco, atualizarLinha, decidir, escolherParcelamento, mudarCategoria, adicionarLinha, retomar, reconferir, descartar, confirmar, limpar, recorrenciaDe, alternarFixo, fixosMarcados, fixosAPlanejar, efeitosFixos,
   }
 }
