@@ -112,9 +112,11 @@ export default function PlanoDividas({ store }) {
     <div className="page dividas-pg">
       {modal && <ModalDivida divida={modal.divida} sugestao={modal.sugestao} onSalvar={salvarDivida} onRemover={removerDivida} onClose={() => setModal(null)} />}
 
-      <div className="aulas-acoes" style={{ marginBottom: 12 }}>
-        <button className="btn btn-primary" onClick={() => setModal({})}>+ Dívida</button>
-      </div>
+      {ativas.length > 0 && (
+        <div className="aulas-acoes" style={{ marginBottom: 12 }}>
+          <button className="btn btn-primary" onClick={() => setModal({})}>+ Dívida</button>
+        </div>
+      )}
 
       {ativas.length === 0 ? (
         <><EstadoVazio titulo="Nenhuma dívida cadastrada" texto="Cadastre o cartão, os boletos atrasados, empréstimos e o que mais você deve. Só o nome e quanto deve já bastam; juros e parcela deixam a simulação mais exata." acao="+ Dívida" aoClicar={() => setModal({})} />{painelMes}</>

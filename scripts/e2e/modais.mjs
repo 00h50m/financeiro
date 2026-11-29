@@ -92,6 +92,16 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await mc.locator('.modal-fechar').click()
   ok((await p.locator('.modal').count()) === 0, `${nome}: o × fecha a compra sem gravar`)
   ok(!escritas.some(([t]) => t === 'compras'), `${nome}: fechar não grava nada em compras`)
+  // ---- Metas: "+ Nova meta" leva até o formulário; Dívidas vazio não duplica o botão
+  await p.goto(`http://127.0.0.1:${PORTA}/#/metas`)
+  await p.getByRole('button', { name: '+ Nova meta' }).first().click()
+  await p.waitForTimeout(900)
+  const campo = p.locator('#nova-meta input').first()
+  const caixa = await campo.boundingBox()
+  ok(caixa && caixa.y >= 0 && caixa.y < (nome === 'celular' ? 844 : 800), `${nome}: "+ Nova meta" rola até o formulário (campo em y=${caixa && Math.round(caixa.y)})`)
+  await p.goto(`http://127.0.0.1:${PORTA}/#/dividas`)
+  await p.waitForSelector('.estado-vazio')
+  ok((await p.getByRole('button', { name: '+ Dívida' }).count()) === 1, `${nome}: sem dívidas, só um botão "+ Dívida"`)
   // ---- Reserva: lugar
   await p.goto(`http://127.0.0.1:${PORTA}/#/reserva`)
   await p.getByRole('button', { name: '+ Adicionar lugar' }).click()

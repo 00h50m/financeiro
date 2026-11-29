@@ -131,6 +131,7 @@ export default function Metas({ store }) {
   const [prio, setPrio] = useState(2)
   const [criando, setCriando] = useState(false)
   const [novaAberta, setNovaAberta] = useState(false)
+  const abrirNova = () => { setNovaAberta(true); setTimeout(() => document.getElementById('nova-meta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
   const sazonal = useProjecaoSazonal(store, 36)
 
   if (!metasOk) {
@@ -169,7 +170,7 @@ export default function Metas({ store }) {
     <div className="page">
       <div className="cad-topo">
         <div className="cad-resumo"><span>Custos de {mesLabel(mes)}</span></div>
-        <button className="btn btn-primary tb-primario" onClick={() => setNovaAberta(true)}>+ Nova meta</button>
+        <button className="btn btn-primary tb-primario" onClick={abrirNova}>+ Nova meta</button>
       </div>
       {ativas.length > 0 && (
         <div className="indicadores">
@@ -179,12 +180,12 @@ export default function Metas({ store }) {
           <Indicador rotulo="Falta juntar" valor={totalAlvo > 0 ? fmtK(Math.max(0, totalAlvo - totalGuardado)) : '—'} tom="aviso" />
         </div>
       )}
-      {ordenadas.length === 0 && <EstadoVazio titulo="Nenhuma meta ainda" texto="Crie uma meta (viagem, notebook, reserva) para acompanhar quanto já guardou." acao="+ Nova meta" aoClicar={() => setNovaAberta(true)} />}
+      {ordenadas.length === 0 && <EstadoVazio titulo="Nenhuma meta ainda" texto="Crie uma meta (viagem, notebook, reserva) para acompanhar quanto já guardou." acao="+ Nova meta" aoClicar={abrirNova} />}
       <div className="metas-grade">
         {ordenadas.map((m) => <CartaoMeta key={m.id} meta={m} store={store} custos={custos} sobraMensal={sobraMensal} sazonal={sazonal} />)}
       </div>
 
-      <Secao titulo="Nova meta" aberto={novaAberta} onToggle={() => setNovaAberta((v) => !v)}>
+      <div id="nova-meta"><Secao titulo="Nova meta" aberto={novaAberta} onToggle={() => setNovaAberta((v) => !v)}>
       <div style={{ padding: '4px 16px 16px', borderTop: '1px solid var(--border)' }}>
         <div className="form-row cols3" style={{ marginBottom: 8 }}>
           <div className="form-group"><label>Nome</label><input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Viagem, Notebook" /></div>
@@ -206,7 +207,7 @@ export default function Metas({ store }) {
           A prioridade decide a ordem da sugestão de destino da sobra no Fechamento. A reserva é sempre prioridade 1.
         </div>
       </div>
-      </Secao>
+      </Secao></div>
     </div>
   )
 }
