@@ -16,6 +16,7 @@ import { Pilulas } from './NavMes'
 import { fmt, fmtK, mesLabel, nowYM, addMonths, fixosAtivos, corPessoa, nomeCasa, donoDoFixo } from '../lib/utils'
 import { confirmar, pedir } from '../lib/dialogos'
 import CampoDinheiro from './ui/CampoDinheiro'
+import FaltaPreencher from './ui/FaltaPreencher'
 
 export default function Fixos({ store }) {
   const { fixos, categorias, pessoas, cartoes, addFixo, updateFixo, delFixo, fixosValoresOk, definirValorFixo, juntarVersoes, apagarVersaoFixo, fechamentos, registrarAuditoria } = store
@@ -387,6 +388,7 @@ export default function Fixos({ store }) {
                 Última cobrança em {mesLabel(form.mes_fim)} — a partir do mês seguinte, some sozinho do comprometido e da lista de Pagamentos.
               </div>
             )}
+            <FaltaPreencher itens={[['o nome', !!form.nome], ['o valor', !!form.valor], ['a categoria', !!form.categoria]]} />
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={!ok}>

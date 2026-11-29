@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LIQUIDEZ } from '../lib/reserva'
 import { reaisParaCentavos } from '../lib/aulas'
 import { confirmar } from '../lib/dialogos'
+import FaltaPreencher from './ui/FaltaPreencher'
 
 // Um lugar onde está o dinheiro da reserva (poupança, CDB, conta, dinheiro, FGTS…).
 export default function ModalFonteReserva({ fonte, onSalvar, onRemover, onClose }) {
@@ -35,6 +36,7 @@ export default function ModalFonteReserva({ fonte, onSalvar, onRemover, onClose 
           </div>
         </div>
         <div className="form-group"><label>Observação <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(opcional)</span></label><input value={f.observacao} onChange={set('observacao')} placeholder="Ex.: rende 100% do CDI, resgate em D+1" /></div>
+        <FaltaPreencher itens={[['o nome do lugar', !!f.nome.trim()], ['o valor', cent != null]]} />
         <div className="modal-footer">
           {fonte && <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={remover}>Remover</button>}
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
