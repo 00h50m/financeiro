@@ -106,6 +106,29 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   ok(/primeira cliente/.test(await p.locator('.estado-vazio').innerText()) && (await p.locator('.estado-vazio .btn').count()) === 1, 'sem clientes: convite com botão "+ Cliente"')
   await ctx.close()
 }
+// janelas de cadastro: aviso do que falta e botão ×
+{
+  DB.clientes = [cli('c1', 'Ana Souza')]; DB.servicos = [{ id: 's1', nome: 'Limpeza de pele', preco: 180, duracao_min: 60, custo_material: 25, ativo: true }]; DB.produtos = []; DB.pacotes = []; DB.atendimentos = []
+  const ctx = await abrir({ width: 390, height: 844 })
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => erros.push(e.message))
+  await p.goto(`http://127.0.0.1:${PORTA}/#/atendimentos`)
+  const abrirJanela = async (aba, botao, esperado, rotulo) => {
+    if (aba) await p.getByRole('button', { name: aba }).click()
+    await p.getByRole('button', { name: botao }).first().click()
+    const m = p.locator('.modal'); await m.waitFor()
+    const t = (await m.locator('.falta-preencher').innerText()).replace(/\s+/g, ' ')
+    ok(esperado.test(t), `janela ${rotulo}: mostra o que falta (${t})`)
+    await m.locator('.modal-fechar').click()
+    ok((await p.locator('.modal').count()) === 0, `janela ${rotulo}: o × fecha`)
+  }
+  await abrirJanela(null, '+ Cliente', /falta:.*nome/, 'cliente')
+  await abrirJanela(null, '+ Atendimento', /falta:/, 'atendimento')
+  await abrirJanela(/^Serviços/, '+ Serviço', /falta:.*nome/, 'serviço')
+  await abrirJanela(/^Produtos/, '+ Produto', /falta:.*nome/, 'produto')
+  await abrirJanela(/^Pacotes/, '+ Pacote', /falta:/, 'pacote')
+  await ctx.close()
+}
 ok(erros.length === 0, `sem erros de JavaScript ${erros.slice(0, 2).join(' | ').slice(0, 160)}`)
 await browser.close(); srv.close()
 console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\nTUDO OK')
