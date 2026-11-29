@@ -108,7 +108,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
 }
 // janelas de cadastro: aviso do que falta e botão ×
 {
-  DB.clientes = [cli('c1', 'Ana Souza')]; DB.servicos = [{ id: 's1', nome: 'Limpeza de pele', preco: 180, duracao_min: 60, custo_material: 25, ativo: true }]; DB.produtos = []; DB.pacotes = []; DB.atendimentos = []
+  DB.clientes = [cli('c1', 'Ana Souza')]; DB.servicos = [{ id: 's1', nome: 'Limpeza de pele', preco: 180, duracao_min: 60, custo_material: 25, ativo: true }]; DB.produtos = [{ id: 'pr1', nome: 'Creme', preco: 60, custo: 30, estoque: 5, ativo: true }]; DB.pacotes = []; DB.atendimentos = []
   const ctx = await abrir({ width: 390, height: 844 })
   const p = await ctx.newPage()
   p.on('pageerror', (e) => erros.push(e.message))
@@ -126,6 +126,15 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await abrirJanela(null, '+ Atendimento', /falta:/, 'atendimento')
   await abrirJanela(/^Serviços/, '+ Serviço', /falta:.*nome/, 'serviço')
   await abrirJanela(/^Produtos/, '+ Produto', /falta:.*nome/, 'produto')
+  await abrirJanela(/^Produtos/, '+ Produto', /falta:.*nome/, 'produto (de novo)')
+  await p.locator('.fx-lista[aria-label="Produtos"] .fx-item').first().getByRole('button', { name: 'Vender' }).click()
+  const mv = p.locator('.modal'); await mv.waitFor()
+  ok(await mv.locator('select').first().inputValue() === 'pr1' && !/falta:.*produto/.test(await mv.locator('.falta-preencher').innerText()), 'janela venda: aberta pelo produto já vem com ele escolhido e sem avisos')
+  await mv.locator('.modal-fechar').click()
+  await p.locator('button.btn-primary:not(.btn-sm)').filter({ hasText: /^Vender/ }).click()
+  const mh = p.locator('.modal'); await mh.waitFor()
+  ok(/falta:.*produto/.test(await mh.locator('.falta-preencher').innerText()), 'janela venda: aberta sem produto mostra "falta: o produto"')
+  await mh.locator('.modal-fechar').click()
   await abrirJanela(/^Pacotes/, '+ Pacote', /falta:/, 'pacote')
   await ctx.close()
 }
