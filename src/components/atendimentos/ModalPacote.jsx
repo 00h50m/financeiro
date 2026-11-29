@@ -61,8 +61,8 @@ export default function ModalPacote({ pacote, clienteInicial = '', clientes, ser
           <div className="form-group" style={{ justifyContent: 'flex-end' }}><label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={f.pago} onChange={(e) => setF((x) => ({ ...x, pago: e.target.checked }))} /> Já recebi o pacote</label></div>
           {f.pago && <div className="form-group"><label>Forma de pagamento</label><select value={f.forma} onChange={set('forma')}>{FORMAS.map((x) => <option key={x}>{x}</option>)}</select></div>}
         </div>
-        <FaltaPreencher itens={[['a cliente', !!f.cliente_id], ['o nome do pacote', !!f.nome.trim()], ['o valor', cent != null], ['as sessões (1 a 200)', sessoes >= 1 && sessoes <= 200]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['a cliente', !!f.cliente_id], ['o nome do pacote', !!f.nome.trim()], ['o valor', cent != null], ['as sessões (1 a 200)', sessoes >= 1 && sessoes <= 200]]} />
           {pacote?.id && <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={remover}>Apagar</button>}
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" onClick={salvar} disabled={!valido || salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>

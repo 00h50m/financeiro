@@ -82,6 +82,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await p.goto(`http://127.0.0.1:${PORTA}/#/compras`)
   await p.getByRole('button', { name: '+ Nova compra' }).first().click()
   const mc = p.locator('.modal'); await mc.waitFor()
+  if (process.env.FOTO && nome === 'celular') await p.screenshot({ path: process.env.FOTO + '/compra.png' })
   const f1 = (await mc.locator('.falta-preencher').innerText()).replace(/\s+/g, ' ')
   ok(/descrição/.test(f1) && /valor/.test(f1), `${nome}: Nova compra mostra o que falta (${f1})`)
   await mc.getByLabel(/^Nome \(como aparece/).fill('Padaria')

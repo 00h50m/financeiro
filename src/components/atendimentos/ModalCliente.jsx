@@ -32,8 +32,8 @@ export default function ModalCliente({ cliente, onSalvar, onRemover, onClose }) 
           <div className="form-group"><label>Aniversário <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(opcional)</span></label><input type="date" value={f.nascimento} onChange={set('nascimento')} /></div>
         </div>
         <div className="form-group"><label>Observações <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(alergias, preferências)</span></label><input value={f.observacoes} onChange={set('observacoes')} placeholder="Ex.: pele sensível, alergia a ácido" /></div>
-        <FaltaPreencher itens={[['o nome', !!f.nome.trim()]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['o nome', !!f.nome.trim()]]} />
           {cliente?.id && (
             <span style={{ marginRight: 'auto', display: 'flex', gap: 6 }}>
               <button className="btn btn-ghost" onClick={alternarAtivo}>{cliente.ativo === false ? 'Reativar' : 'Inativar'}</button>

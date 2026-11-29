@@ -1516,3 +1516,6 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .modal-title { padding-right: 36px; }
 .falta-preencher { font-size: 12px; margin-top: 12px; min-height: 0; color: var(--text2); }
 .falta-preencher.falta { color: var(--cor-aviso); }
+
+.modal-footer > .falta-preencher { flex: 0 0 100%; margin: 0; text-align: left; }
+.modal-footer > .falta-preencher:empty { display: none; }

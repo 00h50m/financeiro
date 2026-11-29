@@ -95,8 +95,8 @@ export default function ModalAtendimento({ atendimento, dataInicial, clienteInic
           <div className="form-group"><label>Observação</label><input value={f.observacao} onChange={set('observacao')} placeholder="Opcional" /></div>
         </div>
         {conflito && <div className="alert alert-amber">Esse horário bate com {nomeDe(conflito.cliente_id)} ({conflito.horario}, {conflito.servico_nome}). Dá para salvar mesmo assim.</div>}
-        <FaltaPreencher itens={[['a cliente', !!cliente], ['o serviço', !!nome], ['a data', !!f.data], ['o valor', valorC != null], ['o custo do material (pode ser 0)', materialC != null]]} />
         <div className="modal-footer">
+          <FaltaPreencher itens={[['a cliente', !!cliente], ['o serviço', !!nome], ['a data', !!f.data], ['o valor', valorC != null], ['o custo do material (pode ser 0)', materialC != null]]} />
           {edicao && <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={remover}>Apagar</button>}
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" onClick={salvar} disabled={!valido || salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button>
