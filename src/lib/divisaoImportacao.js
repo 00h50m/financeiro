@@ -34,3 +34,24 @@ export function divisaoDaLinha(l, modoValor) {
   if (parte > total + 0.005) return null
   return { pessoa, modo, valor, parte, total, parcelas: n }
 }
+
+// Texto curto de uma regra de divisão: "Mãe 50%", "Mãe R$ 30,00", "Mãe R$ 25,00/parcela".
+export function rotuloDivisao(d, fmt) {
+  if (!d?.pessoa) return ''
+  const v = Number(d.valor)
+  if (d.tipo === 'percentual') return `${d.pessoa} ${String(v).replace('.', ',')}%`
+  return `${d.pessoa} ${fmt(v)}${d.tipo === 'parcela' ? '/parcela' : ''}`
+}
+
+// Quanto cada pessoa paga das divisões marcadas (para o resumo da revisão e da confirmação). `divisoes` = divisaoDaLinha já avaliada.
+export function resumoPorPessoa(divisoes) {
+  const mapa = new Map()
+  for (const d of divisoes) {
+    const x = mapa.get(d.pessoa) || { pessoa: d.pessoa, parte: 0, qtd: 0 }
+    x.parte = r2(x.parte + d.parte); x.qtd += 1
+    mapa.set(d.pessoa, x)
+  }
+  const lista = [...mapa.values()].sort((a, b) => b.parte - a.parte || a.pessoa.localeCompare(b.pessoa, 'pt-BR'))
+  const totalOutros = r2(lista.reduce((t, x) => t + x.parte, 0))
+  return { lista, totalOutros, qtd: divisoes.length }
+}

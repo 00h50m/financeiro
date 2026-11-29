@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { divisaoDaLinha, totalDaCompraDaLinha, parcelasDaCompraDaLinha } from '../divisaoImportacao'
+import { divisaoDaLinha, totalDaCompraDaLinha, parcelasDaCompraDaLinha, resumoPorPessoa, rotuloDivisao } from '../divisaoImportacao'
 
 const linha = (o = {}) => ({ data: '2026-10-05', descricao: 'Mercado', valor: '100', pessoa: 'Gi', parcela_atual: '', parcela_total: '', ...o })
 
@@ -24,5 +24,22 @@ describe('dividir linha da fatura com outra pessoa', () => {
     expect(d({ pessoa: 'Mãe', tipo: 'total', valor: '150' })).toBeNull()
     expect(d({ pessoa: 'Gi', tipo: 'percentual', valor: '50' })).toBeNull()
     expect(divisaoDaLinha(linha(), 'parcela')).toBeNull()
+  })
+})
+
+describe('resumo por pessoa e rótulo da divisão', () => {
+  const fmt = (n) => `R$ ${n.toFixed(2).replace('.', ',')}`
+  it('soma por pessoa, ordena pelo maior valor e dá o total dos outros', () => {
+    const r = resumoPorPessoa([{ pessoa: 'Mãe', parte: 50 }, { pessoa: 'Rose', parte: 20 }, { pessoa: 'Mãe', parte: 30.5 }])
+    expect(r.lista).toEqual([{ pessoa: 'Mãe', parte: 80.5, qtd: 2 }, { pessoa: 'Rose', parte: 20, qtd: 1 }])
+    expect(r.totalOutros).toBe(100.5)
+    expect(r.qtd).toBe(3)
+    expect(resumoPorPessoa([])).toEqual({ lista: [], totalOutros: 0, qtd: 0 })
+  })
+  it('rótulo curto da regra', () => {
+    expect(rotuloDivisao({ pessoa: 'Mãe', tipo: 'percentual', valor: '50' }, fmt)).toBe('Mãe 50%')
+    expect(rotuloDivisao({ pessoa: 'Mãe', tipo: 'total', valor: '30' }, fmt)).toBe('Mãe R$ 30,00')
+    expect(rotuloDivisao({ pessoa: 'Mãe', tipo: 'parcela', valor: '25' }, fmt)).toBe('Mãe R$ 25,00/parcela')
+    expect(rotuloDivisao(null, fmt)).toBe('')
   })
 })
