@@ -170,9 +170,9 @@ export default function Parcelamentos({ store }) {
   return (
     <div className="page">
       <div className="indicadores">
-        <Indicador rotulo="Dívida total restante" valor={fmtK(totalRestante)} tom="erro" />
-        <Indicador rotulo="Parcelas ativas" valor={ativas.length} tom="info" />
-        <Indicador rotulo="Comprometido este mês" valor={fmtK(totalMes)} tom="aviso" />
+        <Indicador rotulo="Dívida total restante" valor={fmtK(totalRestante)} tom={totalRestante > 0.005 ? "erro" : "ok"} />
+        <Indicador rotulo="Parcelas ativas" valor={ativas.length} tom={ativas.length ? "info" : undefined} />
+        <Indicador rotulo="Comprometido este mês" valor={fmtK(totalMes)} tom={totalMes > 0.005 ? "aviso" : "ok"} />
       </div>
 
       {ativas.length > 0 && (
