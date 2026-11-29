@@ -269,9 +269,7 @@ export default function Faturas({ store, irPara }) {
                 )}
               </div>
             )}
-            {erros.length > 0 && (form.valor_real !== '' || editId) && (
-              <div style={{ fontSize: 12, color: 'var(--amber)', marginBottom: 8 }}>{erros[0]}</div>
-            )}
+            {erros.length > 0 && <div className="falta-preencher falta" role="status" aria-live="polite">{erros[0]}</div>}
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={erros.length > 0 || saving}>
