@@ -5,7 +5,7 @@ import { Component } from 'react'
 export default class ErroDeTela extends Component {
   state = { erro: null }
   static getDerivedStateFromError(erro) { return { erro } }
-  componentDidCatch(erro) { console.error('Falha ao carregar a tela', erro) } // eslint-disable-line no-console
+  componentDidCatch(erro) { console.error('Falha ao carregar a tela', erro) }  
   render() {
     if (!this.state.erro) return this.props.children
     return (

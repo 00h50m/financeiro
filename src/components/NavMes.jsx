@@ -7,7 +7,7 @@ export default function NavMes({ mes, onChange, fechado = false }) {
   const inicio = useContext(InicioContext)
   const noInicio = !!inicio && mes <= inicio
   // Se a tela abriu num mês anterior ao início do uso (ex.: Fechamento abre no mês passado), vai para o primeiro mês válido.
-  useEffect(() => { if (inicio && mes < inicio) onChange(inicio) }, [mes, inicio]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (inicio && mes < inicio) onChange(inicio) }, [mes, inicio])  
   return (
     <div className="nav-mes">
       <button className="icon-btn" onClick={() => onChange(addMonths(mes, -1))} disabled={noInicio} title={noInicio ? `O app começou em ${mesLabel(inicio)}` : undefined} aria-label="Mês anterior">‹</button>

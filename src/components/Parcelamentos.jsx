@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react'
+import { useState } from 'react'
 import { calendarioQuitacao, terminandoLogo, simularQuitacao } from '../lib/parcelamentos'
 import { compilar } from '../lib/filtro'
 import { CampoBusca, ResumoFiltro } from './FiltroLista'

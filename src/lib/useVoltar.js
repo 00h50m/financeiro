@@ -40,7 +40,7 @@ export function useVoltar({ aba, sub = null, setAba, menuAberto, fecharMenu }) {
     obs.observe(document.body, { childList: true, subtree: true })
     window.addEventListener('popstate', aoVoltar)
     return () => { obs.disconnect(); window.removeEventListener('popstate', aoVoltar) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])  
 
   useEffect(() => { // o menu lateral é estado do React, não elemento .overlay
     if (menuAberto && !camada.current) { history.pushState({ camada: true }, ''); camada.current = true }

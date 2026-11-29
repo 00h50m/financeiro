@@ -12,7 +12,7 @@ export default function CampoDinheiro({ value, onChange, placeholder = '0,00', i
   // se o valor mudou por fora (abrir outro registro, limpar o formulário), mostra o novo; não mexe enquanto digita
   useEffect(() => {
     if (canonicoDinheiro(texto, op) !== canonicoDinheiro(valorTxt, op)) setTexto(paraCampoDinheiro(canonicoDinheiro(valorTxt, op)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [valorTxt])
   return (
     <span className={`campo-dinheiro ${prefixo ? '' : 'sem-prefixo'} ${className}`} style={style}>

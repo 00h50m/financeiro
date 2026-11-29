@@ -13,6 +13,6 @@ export default function DialogoGlobal() {
   }), [])
   if (!pedido) return null
   const responder = (v) => { const p = atual.current; atual.current = null; setPedido(null); p?.resolve(v) }
-  const { resolve: _r, ...props } = pedido // eslint-disable-line no-unused-vars
+  const { resolve: _r, ...props } = pedido  
   return <Dialogo key={JSON.stringify(props)} {...props} onResposta={responder} />
 }
