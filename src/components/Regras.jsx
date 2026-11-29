@@ -81,7 +81,7 @@ export default function Regras({ store }) {
         <p>O app aprende a categoria de cada estabelecimento quando você confirma lançamentos. Aqui você corrige ou esquece o que foi aprendido. Mudanças valem <strong>daqui para frente</strong>: compras e lançamentos antigos não são alterados.</p>
       </details>
       <div className="cad-barra">
-        <input type="search" placeholder="Buscar estabelecimento ou categoria" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Buscar regra" />
+        <input type="search" placeholder="Buscar loja ou categoria" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Buscar regra" />
         <span className="cad-sub">{lista.length} {lista.length === 1 ? 'regra' : 'regras'}</span>
       </div>
       {lista.length === 0 ? (
