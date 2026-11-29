@@ -47,3 +47,27 @@ describe('mensagem de cobrança', () => {
     expect(linkWhatsapp('Oi & tchau')).toBe('https://wa.me/?text=Oi%20%26%20tchau')
   })
 })
+
+import { normalizarTelefone, formatarTelefone } from '../telefone'
+describe('telefone das pessoas', () => {
+  it('normaliza formatos brasileiros para só dígitos com 55', () => {
+    expect(normalizarTelefone('(11) 91234-5678')).toBe('5511912345678')
+    expect(normalizarTelefone('11 91234 5678')).toBe('5511912345678')
+    expect(normalizarTelefone('+55 11 91234-5678')).toBe('5511912345678')
+    expect(normalizarTelefone('5511912345678')).toBe('5511912345678')
+    expect(normalizarTelefone('(21) 2345-6789')).toBe('552123456789') // fixo
+  })
+  it('recusa número inválido, vazio ou de outro país', () => {
+    expect(normalizarTelefone('')).toBeNull()
+    expect(normalizarTelefone('12345')).toBeNull()
+    expect(normalizarTelefone('(05) 91234-5678')).toBeNull() // DDD inexistente
+    expect(normalizarTelefone('+1 415 555 2671')).toBeNull()
+    expect(normalizarTelefone('abc')).toBeNull()
+  })
+  it('formata para mostrar e abre o WhatsApp direto na conversa quando há telefone', () => {
+    expect(formatarTelefone('5511912345678')).toBe('(11) 91234-5678')
+    expect(formatarTelefone('552123456789')).toBe('(21) 2345-6789')
+    expect(linkWhatsapp('Oi', '5511912345678')).toBe('https://wa.me/5511912345678?text=Oi')
+    expect(linkWhatsapp('Oi')).toBe('https://wa.me/?text=Oi')
+  })
+})
