@@ -6,6 +6,7 @@ import { Pilulas } from './NavMes'
 import CampoDinheiro from './ui/CampoDinheiro'
 import { addMonths, fmt, mesLabel, nowYM, tituloCompra } from '../lib/utils'
 import { quemCobrar, textoCobranca, linkWhatsapp } from '../lib/cobranca'
+import { normalizarTelefone, formatarTelefone } from '../lib/telefone'
 import { descricaoDoItem, parteTotal, parteDaCompra, parcelasDaParte, parcelasDaDivisao, resumoRepasses, saldoPorPessoa, somaPassaDoValor } from '../lib/divisoes'
 import { confirmar, avisar, pedir } from '../lib/dialogos'
 import Selo from './ui/Selo'
@@ -283,6 +284,25 @@ function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
   const [editado, setEditado] = useState(null) // texto digitado à mão (vale até mudar pessoa, período ou Pix)
   const [copiado, setCopiado] = useState('')
   const texto = editado ?? gerado
+  // WhatsApp de cada pessoa: guardado na configuração do app (config.telefones_pessoas = { nome: "5511912345678" }), vale para todos os aparelhos
+  const telefones = (store.config && typeof store.config.telefones_pessoas === 'object' && store.config.telefones_pessoas) || {}
+  const nomeAtual = atual?.pessoa || ''
+  const salvoAtual = telefones[nomeAtual] || ''
+  const [telTxt, setTelTxt] = useState(null) // texto digitado (null = mostra o número salvo da pessoa escolhida)
+  const [telMsg, setTelMsg] = useState('') // '' | 'salvo' | 'invalido'
+  const telMostrado = telTxt ?? (salvoAtual ? formatarTelefone(salvoAtual) : '')
+  async function salvarTelefone() {
+    if (!nomeAtual) return
+    if (telTxt === null) return // nada digitado
+    const vazio = telTxt.trim() === ''
+    const novo = vazio ? null : normalizarTelefone(telTxt)
+    if (!vazio && !novo) { setTelMsg('invalido'); return }
+    if ((novo || '') === salvoAtual) { setTelMsg(''); setTelTxt(null); return }
+    const mapa = { ...telefones }
+    if (novo) mapa[nomeAtual] = novo; else delete mapa[nomeAtual]
+    const ok = await store.definirConfig?.('telefones_pessoas', mapa)
+    if (ok !== false) { setTelMsg(novo ? 'salvo' : ''); setTelTxt(null) }
+  }
   const mudar = (fn) => { setEditado(null); setCopiado(''); fn() }
   const gravarPix = (v) => { mudar(() => setPix(v)); try { localStorage.setItem('cobranca_pix', v) } catch { /* sem armazenamento */ } }
   async function copiar() { const ok = await copiarTexto(texto); setCopiado(ok ? 'ok' : 'erro'); setTimeout(() => setCopiado(''), 2500) }
@@ -297,9 +317,16 @@ function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
         ) : (
           <>
             <div className="dv-nomes" role="group" aria-label="Quem cobrar">
-              {lista.map((x) => <button key={x.pessoa} type="button" className={`btn btn-sm ${atual?.pessoa === x.pessoa ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={atual?.pessoa === x.pessoa} onClick={() => mudar(() => setPessoa(x.pessoa))}>{x.pessoa} · {fmt(x.total)}</button>)}
+              {lista.map((x) => <button key={x.pessoa} type="button" className={`btn btn-sm ${atual?.pessoa === x.pessoa ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={atual?.pessoa === x.pessoa} onClick={() => mudar(() => { setPessoa(x.pessoa); setTelTxt(null); setTelMsg('') })}>{x.pessoa} · {fmt(x.total)}</button>)}
             </div>
             <label className="dv-cob-check"><input type="checkbox" aria-label="Incluir meses anteriores em aberto" checked={anteriores} onChange={(e) => mudar(() => setAnteriores(e.target.checked))} /> Incluir meses anteriores em aberto</label>
+            <div className="form-group">
+              <label htmlFor="cb-tel">WhatsApp de {nomeAtual} (com DDD)</label>
+              <input id="cb-tel" type="tel" inputMode="tel" autoComplete="off" value={telMostrado} onChange={(e) => { setTelTxt(e.target.value); setTelMsg('') }} onBlur={salvarTelefone} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); salvarTelefone() } }} placeholder="(11) 91234-5678" aria-describedby="cb-tel-ajuda" />
+              <small id="cb-tel-ajuda" className={`cad-sub${telMsg === 'invalido' ? ' dv-tel-erro' : ''}`} role="status">
+                {telMsg === 'invalido' ? 'Número inválido. Use DDD + número, por exemplo (11) 91234-5678.' : telMsg === 'salvo' ? '✓ Número salvo: o botão do WhatsApp abre direto a conversa com ' + nomeAtual + '.' : salvoAtual ? `Salvo. O botão do WhatsApp abre direto a conversa com ${nomeAtual}.` : 'Opcional. Com o número salvo, o WhatsApp abre direto a conversa.'}
+              </small>
+            </div>
             <div className="form-group">
               <label htmlFor="cb-pix">Chave Pix ou recado (opcional, fica salvo neste aparelho)</label>
               <input id="cb-pix" value={pix} onChange={(e) => gravarPix(e.target.value)} placeholder="ex.: gi@email.com" />
@@ -315,7 +342,7 @@ function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
           <button type="button" className="btn btn-ghost" onClick={aoFechar}>Fechar</button>
           {texto && <>
             {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="btn btn-ghost" onClick={compartilhar}>Compartilhar</button>}
-            <a className="btn btn-ghost" href={linkWhatsapp(texto)} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="btn btn-ghost" href={linkWhatsapp(texto, salvoAtual)} target="_blank" rel="noreferrer">{salvoAtual ? `WhatsApp de ${nomeAtual}` : 'WhatsApp'}</a>
             <button type="button" className="btn btn-primary" onClick={copiar}>{copiado === 'ok' ? '✓ Copiado' : 'Copiar mensagem'}</button>
           </>}
         </div>

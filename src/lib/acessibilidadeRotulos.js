@@ -8,7 +8,7 @@ const ehCampo = (el) => el?.matches?.(CAMPOS)
 
 function ligarRotulos(raiz = document) {
   raiz.querySelectorAll('label:not([for])').forEach((label) => {
-    if (label.querySelector(CAMPOS)) return // o campo está dentro do rótulo: já está ligado
+    if (label.querySelector('input, select, textarea')) return // o campo (inclusive caixa de seleção e botão de opção) está dentro do rótulo: já está ligado
     const alvo = ehCampo(label.nextElementSibling) ? label.nextElementSibling : label.nextElementSibling?.querySelectorAll?.(CAMPOS)?.length === 1 ? label.nextElementSibling.querySelector(CAMPOS) : null
     if (!alvo) return
     if (!alvo.id) alvo.id = `rot-${++contador}`

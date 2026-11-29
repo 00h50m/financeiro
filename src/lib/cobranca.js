@@ -36,4 +36,5 @@ export function quemCobrar(d, mes, pessoas, opcoes) {
   return pessoas.map((p) => ({ pessoa: p, ...pendenciasDaPessoa(d, p, mes, opcoes) })).filter((x) => x.itens.length).sort((a, b) => b.total - a.total)
 }
 
-export const linkWhatsapp = (texto) => `https://wa.me/?text=${encodeURIComponent(texto)}`
+// Com telefone (só dígitos, com 55) abre a conversa direto; sem telefone, o WhatsApp deixa escolher o contato.
+export const linkWhatsapp = (texto, telefone = '') => `https://wa.me/${telefone ? String(telefone).replace(/\D/g, '') : ''}?text=${encodeURIComponent(texto)}`
