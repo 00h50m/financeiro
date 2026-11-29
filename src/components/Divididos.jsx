@@ -5,6 +5,7 @@ import { CampoBusca, ResumoFiltro } from './FiltroLista'
 import { Pilulas } from './NavMes'
 import CampoDinheiro from './ui/CampoDinheiro'
 import { addMonths, fmt, mesLabel, nowYM, tituloCompra } from '../lib/utils'
+import { quemCobrar, textoCobranca, linkWhatsapp } from '../lib/cobranca'
 import { descricaoDoItem, parteTotal, parteDaCompra, parcelasDaParte, parcelasDaDivisao, resumoRepasses, saldoPorPessoa, somaPassaDoValor } from '../lib/divisoes'
 import { confirmar, avisar, pedir } from '../lib/dialogos'
 import Selo from './ui/Selo'
@@ -265,6 +266,64 @@ function EditarDivisao({ store, divisao, nomes, aoFechar }) {
   )
 }
 
+// Mensagem de cobrança: o que uma pessoa ainda deve, pronto para copiar ou mandar pelo WhatsApp (editável antes de enviar).
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true } catch { /* sem permissão da área de transferência */ }
+  try { const el = document.createElement('textarea'); el.value = t; el.style.position = 'fixed'; el.style.opacity = '0'; document.body.appendChild(el); el.select(); const ok = document.execCommand('copy'); document.body.removeChild(el); return ok } catch { return false }
+}
+function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
+  const [anteriores, setAnteriores] = useState(false)
+  const lerPix = () => { try { return localStorage.getItem('cobranca_pix') || '' } catch { return '' } }
+  const [pix, setPix] = useState(lerPix)
+  const opcoes = { incluirAnteriores: anteriores }
+  const lista = quemCobrar(store, mes, pessoas, opcoes)
+  const [pessoa, setPessoa] = useState(inicial && lista.some((x) => x.pessoa === inicial) ? inicial : lista[0]?.pessoa || '')
+  const atual = lista.find((x) => x.pessoa === pessoa) || lista[0] || null
+  const gerado = atual ? textoCobranca({ pessoa: atual.pessoa, mes, itens: atual.itens, total: atual.total, fmt, pix }) : ''
+  const [editado, setEditado] = useState(null) // texto digitado à mão (vale até mudar pessoa, período ou Pix)
+  const [copiado, setCopiado] = useState('')
+  const texto = editado ?? gerado
+  const mudar = (fn) => { setEditado(null); setCopiado(''); fn() }
+  const gravarPix = (v) => { mudar(() => setPix(v)); try { localStorage.setItem('cobranca_pix', v) } catch { /* sem armazenamento */ } }
+  async function copiar() { const ok = await copiarTexto(texto); setCopiado(ok ? 'ok' : 'erro'); setTimeout(() => setCopiado(''), 2500) }
+  async function compartilhar() { try { await navigator.share({ text: texto }) } catch { /* cancelou */ } }
+
+  return (
+    <div className="overlay" onClick={(e) => { if (e.target.className === 'overlay') aoFechar() }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Mensagem de cobrança">
+        <div className="modal-title">Mensagem de cobrança · {mesLabel(mes)}</div>
+        {lista.length === 0 ? (
+          <EstadoVazio titulo="Nada pendente para cobrar" texto={anteriores ? 'Ninguém tem parte em aberto.' : `Ninguém tem parte em aberto em ${mesLabel(mes)}. Marque "incluir meses anteriores" para ver o que ficou para trás.`} />
+        ) : (
+          <>
+            <div className="dv-nomes" role="group" aria-label="Quem cobrar">
+              {lista.map((x) => <button key={x.pessoa} type="button" className={`btn btn-sm ${atual?.pessoa === x.pessoa ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={atual?.pessoa === x.pessoa} onClick={() => mudar(() => setPessoa(x.pessoa))}>{x.pessoa} · {fmt(x.total)}</button>)}
+            </div>
+            <label className="dv-cob-check"><input type="checkbox" aria-label="Incluir meses anteriores em aberto" checked={anteriores} onChange={(e) => mudar(() => setAnteriores(e.target.checked))} /> Incluir meses anteriores em aberto</label>
+            <div className="form-group">
+              <label htmlFor="cb-pix">Chave Pix ou recado (opcional, fica salvo neste aparelho)</label>
+              <input id="cb-pix" value={pix} onChange={(e) => gravarPix(e.target.value)} placeholder="ex.: gi@email.com" />
+            </div>
+            <div className="form-group">
+              <label htmlFor="cb-texto">Mensagem (você pode editar antes de enviar)</label>
+              <textarea id="cb-texto" className="dv-cob-texto" rows={Math.min(14, texto.split('\n').length + 1)} value={texto} onChange={(e) => { setEditado(e.target.value); setCopiado('') }} />
+            </div>
+            {copiado === 'erro' && <div className="alert alert-amber" role="status">Não consegui copiar sozinho. Toque no texto, selecione tudo e copie.</div>}
+          </>
+        )}
+        <div className="modal-footer">
+          <button type="button" className="btn btn-ghost" onClick={aoFechar}>Fechar</button>
+          {texto && <>
+            {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="btn btn-ghost" onClick={compartilhar}>Compartilhar</button>}
+            <a className="btn btn-ghost" href={linkWhatsapp(texto)} target="_blank" rel="noreferrer">WhatsApp</a>
+            <button type="button" className="btn btn-primary" onClick={copiar}>{copiado === 'ok' ? '✓ Copiado' : 'Copiar mensagem'}</button>
+          </>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function Divididos({ store }) {
   const { divisoes, divisoesOk, marcarRepasse, desmarcarRepasse, delDivisao } = store
   const [mes, setMes] = useState(nowYM())
@@ -272,6 +331,7 @@ export default function Divididos({ store }) {
   const [situacaoF, setSituacaoF] = useState('') // '' | 'receber' | 'recebido'
   const [buscaL, setBuscaL] = useState('')
   const [editando, setEditando] = useState(null) // divisão em edição
+  const [cobrando, setCobrando] = useState(false)
   const noInicio = !!store.inicioApp && mes <= store.inicioApp
 
   if (!divisoesOk) {
@@ -324,6 +384,7 @@ export default function Divididos({ store }) {
       </div>
 
       <NovaDivisao store={store} />
+      {cobrando && <CobrancaDivisao store={store} mes={mes} pessoas={pessoasDiv} inicial={pessoaF} aoFechar={() => setCobrando(false)} />}
       {editando && <EditarDivisao store={store} divisao={editando} nomes={[...new Set([...pessoasDiv, ...(store.pessoas || []).map((p) => p.nome)])]} aoFechar={() => setEditando(null)} />}
 
       {pessoasDiv.length > 0 && (
@@ -344,6 +405,7 @@ export default function Divididos({ store }) {
         <strong style={{ minWidth: 110, textAlign: 'center' }}>{mesLabel(mes)}</strong>
         <button className="btn btn-ghost btn-sm" onClick={() => setMes(addMonths(mes, 1))} aria-label="Próximo mês">→</button>
         <CampoBusca valor={buscaL} onChange={setBuscaL} placeholder="Buscar nas partes e divisões…" largura={260} />
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => setCobrando(true)} title="Mensagem pronta com o que está pendente, para copiar ou mandar pelo WhatsApp">💬 Cobrar</button>
         <Pilulas rotulo="Situação" valor={situacaoF} onChange={setSituacaoF} opcoes={[['', 'Todas'], ['receber', 'A receber'], ['recebido', 'Recebidas']]} />
       </div>
 
