@@ -86,6 +86,22 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, `${nome}: sem rolagem horizontal`)
   await ctx.close()
 }
+// janela de cadastro de aluno: aviso do que falta e ×
+{
+  DB.aulas = base()
+  const ctx = await abrir({ width: 390, height: 844 })
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => erros.push(e.message))
+  await p.goto(`http://127.0.0.1:${PORTA}/#/aulas`)
+  await p.waitForSelector('.aula-card')
+  await p.getByRole('button', { name: '+ Aluno' }).click()
+  const m = p.locator('.modal'); await m.waitFor()
+  const t = (await m.locator('.falta-preencher').innerText()).replace(/\s+/g, ' ')
+  ok(/falta:.*nome/.test(t), `janela aluno: mostra o que falta (${t})`)
+  await m.locator('.modal-fechar').click()
+  ok((await p.locator('.modal').count()) === 0, 'janela aluno: o × fecha')
+  await ctx.close()
+}
 ok(erros.length === 0, `sem erros de JavaScript ${erros.slice(0, 2).join(' | ').slice(0, 160)}`)
 await browser.close(); srv.close()
 console.log(falhas.length ? `\n${falhas.length} FALHA(S)` : '\nTUDO OK')
