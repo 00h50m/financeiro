@@ -1197,7 +1197,7 @@ input[type="month"], input[type="date"] { max-width: 100%; }
 .pag-lin-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--texto-xs); color: var(--text2); }
 .pag-lin-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .pag-lin-valor { font-size: var(--texto-md); font-weight: 500; }
-.pag-lin-acao { min-width: 84px; min-height: 40px; }
+.pag-lin-acao { min-width: 84px; min-height: 40px; justify-content: center; text-align: center; }
 .pag-lin-detalhes { border-top: 1px dashed var(--border); padding: var(--espaco-3); display: grid; gap: var(--espaco-2); font-size: var(--texto-sm); color: var(--text2); }
 .pag-det-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-2); align-items: center; }
 .pag-lote, .barra-flutuante { position: sticky; bottom: calc(var(--espaco-2) + env(safe-area-inset-bottom)); z-index: 15; display: flex; justify-content: space-between; align-items: center; gap: var(--espaco-3); flex-wrap: wrap; margin-top: var(--espaco-3); padding: var(--espaco-3) var(--espaco-4); background: var(--bg4); border: 1px solid var(--brand); border-radius: var(--raio-lg); }
@@ -1526,3 +1526,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 
 /* Importar fatura: no celular a etapa atual ocupa o espaço que sobra e mostra o nome inteiro */
 @media (max-width: 520px) { .imp-progresso li { flex: 0 0 auto; min-width: 40px; } .imp-progresso li.atual { flex: 1 1 auto; } }
+
+/* Caixas de seleção combinam com o tema escuro (antes apareciam como quadrados brancos) e botões da lista ficam centralizados */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); color-scheme: dark; }
+.fx-item .btn { justify-content: center; text-align: center; }
