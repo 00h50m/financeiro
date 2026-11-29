@@ -4,7 +4,7 @@ import { lerNum } from '../lib/adiamentoPref'
 import { CampoBusca, ResumoFiltro } from './FiltroLista'
 import { Pilulas } from './NavMes'
 import CampoDinheiro from './ui/CampoDinheiro'
-import { addMonths, fmt, mesLabel, nowYM, tituloCompra } from '../lib/utils'
+import { addMonths, fmt, mesDaFatura, mesLabel, nowYM, tituloCompra } from '../lib/utils'
 import { quemCobrar, textoCobranca, linkWhatsapp } from '../lib/cobranca'
 import { normalizarTelefone, formatarTelefone } from '../lib/telefone'
 import { descricaoDoItem, parteTotal, parteDaCompra, parcelasDaParte, parcelasDaDivisao, resumoRepasses, saldoPorPessoa, somaPassaDoValor } from '../lib/divisoes'
@@ -32,10 +32,12 @@ function NovaDivisao({ store, onFeito }) {
   const [parcAte, setParcAte] = useState('')
   const [trocando, setTrocando] = useState(true) // lista de resultados aberta (enquanto nada foi escolhido)
   const nomeCartao = (id) => cartoes.find((c) => c.id === id)?.nome || ''
+  const cartaoDe = (c) => cartoes.find((x) => x.id === c.cartao_id) || null
 
   // tudo que dá para dividir, já com o texto de busca; o limite de 300 acabou: a busca e os filtros acham qualquer compra
+  // compra no cartão vale pelo mês da FATURA (é como se olha o cartão); sem cartão, pelo mês da data
   const todos = tipo === 'compra'
-    ? compras.map((c) => ({ id: c.id, titulo: tituloCompra(c), valor: Number(c.valor_total), parcelas: Number(c.parcelas) || 1, data: c.data_compra, cartaoId: c.cartao_id || '', mes: String(c.data_compra || '').slice(0, 7), extra: [c.categoria, c.pessoa, nomeCartao(c.cartao_id)].filter(Boolean).join(' · '), texto: [c.descricao, c.identificacao, c.categoria, c.subcategoria, c.pessoa, c.obs, nomeCartao(c.cartao_id)].filter(Boolean).join(' '), base: Number(c.valor_total) }))
+    ? compras.map((c) => ({ id: c.id, titulo: tituloCompra(c), valor: Number(c.valor_total), parcelas: Number(c.parcelas) || 1, data: c.data_compra, cartaoId: c.cartao_id || '', mes: cartaoDe(c) ? mesDaFatura(c, cartaoDe(c)) : String(c.data_compra || '').slice(0, 7), extra: [c.categoria, c.pessoa, cartaoDe(c) ? `${nomeCartao(c.cartao_id)} · fatura ${mesLabel(mesDaFatura(c, cartaoDe(c)))}` : nomeCartao(c.cartao_id)].filter(Boolean).join(' · '), texto: [c.descricao, c.identificacao, c.categoria, c.subcategoria, c.pessoa, c.obs, nomeCartao(c.cartao_id)].filter(Boolean).join(' '), base: Number(c.valor_total) }))
     : fixos.filter((f) => f.ativo).map((f) => ({ id: f.id, titulo: f.nome, valor: Number(f.valor), parcelas: 1, data: null, cartaoId: f.cartao_id || '', mes: '', extra: [f.categoria, f.cartao_id ? nomeCartao(f.cartao_id) : ''].filter(Boolean).join(' · '), texto: [f.nome, f.categoria, f.subcategoria, nomeCartao(f.cartao_id)].filter(Boolean).join(' '), base: Number(f.valor) }))
   const { combina } = compilar(busca)
   const filtrados = todos
@@ -106,9 +108,9 @@ function NovaDivisao({ store, onFeito }) {
                   {cartoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                   <option value="_sem">Sem cartão (Pix, dinheiro…)</option>
                 </select>
-                <select value={mesF} onChange={(e) => setMesF(e.target.value)} aria-label="Filtrar por mês">
-                  <option value="">Qualquer mês</option>
-                  {mesesDisponiveis.map((m) => <option key={m} value={m}>{mesLabel(m)}</option>)}
+                <select value={mesF} onChange={(e) => setMesF(e.target.value)} aria-label="Filtrar por mês da fatura">
+                  <option value="">Qualquer fatura</option>
+                  {mesesDisponiveis.map((m) => <option key={m} value={m}>Fatura de {mesLabel(m)}</option>)}
                 </select>
               </>
             )}
