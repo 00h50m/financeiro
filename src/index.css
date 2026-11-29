@@ -1493,3 +1493,9 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .dv-cob-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; cursor: pointer; min-height: var(--alvo-toque); } .dv-cob-check input { width: 18px; height: 18px; }
 .dv-cob-texto { width: 100%; font-family: inherit; line-height: 1.5; resize: vertical; }
 .dv-tel-erro { color: var(--cor-erro); }
+
+.dv-quem-item { position: relative; display: flex; }
+.dv-quem-item .dv-quem-card { flex: 1; padding-right: 44px; }
+.dv-quem-tel { position: absolute; top: 4px; right: 4px; min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: var(--raio-pilula); background: transparent; border: 0; font-size: 14px; cursor: pointer; opacity: .55; line-height: 1; }
+.dv-quem-tel.tem { opacity: 1; background: var(--cor-ok-bg); }
+.dv-quem-tel:hover, .dv-quem-tel:focus-visible { opacity: 1; background: var(--bg3); }
