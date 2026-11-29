@@ -57,4 +57,4 @@ export const filtrar = (lista, termo, paraItem) => {
   const { vazio, combina } = compilar(termo)
   return vazio ? lista : lista.filter((x) => combina(paraItem(x)))
 }
-export const DICA_BUSCA = 'Busque por nome, valor (89,90), faixa (100..200, >50) ou data (05/09)'
+export const DICA_BUSCA = 'Buscar: nome, 89,90, 100..200 ou 05/09'
