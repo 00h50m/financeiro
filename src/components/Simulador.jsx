@@ -3,6 +3,9 @@ import { fmt, fmtK, mesLabel, nowYM, addMonths, calcMesInicio, limiteUsado, tota
 import { detalhePagamentos } from '../lib/financeiro'
 import { perfilDeLinhas, temPerfil, rendaProjetada } from '../lib/rendaSazonal'
 import CampoDinheiro from './ui/CampoDinheiro'
+import Selo from './ui/Selo'
+import Indicador from './ui/Indicador'
+import { Lista, ItemLista } from './ui/Lista'
 
 const MAX_PARCELAS = 48
 const CENARIOS = [1, 2, 3, 4, 5, 6, 10, 12, 18, 24]
@@ -140,10 +143,10 @@ export default function Simulador({ store }) {
 
   const corStatus = { green: 'var(--green)', amber: 'var(--amber)', red: 'var(--red)', gray: 'var(--text3)' }
   const badge = {
-    green: ['badge-green', 'Tranquilo'],
-    amber: ['badge-amber', 'Aperta'],
-    red: ['badge-red', 'Estoura'],
-    gray: ['badge-gray', 'Sem renda'],
+    green: ['ok', 'Tranquilo'],
+    amber: ['aviso', 'Aperta'],
+    red: ['erro', 'Estoura'],
+    gray: ['neutro', 'Sem renda'],
   }
 
   function veredito() {
@@ -230,23 +233,11 @@ export default function Simulador({ store }) {
             </div>
           )}
 
-          <div className="metric-grid">
-            <div className="metric">
-              <div className="metric-label">Parcela</div>
-              <div className="metric-val amber">{parcela > 0 ? fmt(parcela) : '—'}</div>
-            </div>
-            <div className="metric">
-              <div className="metric-label">{taxa > 0 ? 'Total com juros' : 'Total'}</div>
-              <div className="metric-val">{parcela > 0 ? fmtK(totalPago) : '—'}</div>
-            </div>
-            <div className="metric">
-              <div className="metric-label">Parcela máx. em {n}x</div>
-              <div className="metric-val blue">{temRenda ? fmt(parcelaMax) : '—'}</div>
-            </div>
-            <div className="metric">
-              <div className="metric-label">Compra máx. em {n}x</div>
-              <div className="metric-val green">{temRenda ? fmtK(valorMax) : '—'}</div>
-            </div>
+          <div className="indicadores">
+            <Indicador rotulo="Parcela" valor={parcela > 0 ? fmt(parcela) : '—'} tom="aviso" />
+            <Indicador rotulo={taxa > 0 ? 'Total com juros' : 'Total'} valor={parcela > 0 ? fmtK(totalPago) : '—'} />
+            <Indicador rotulo={`Parcela máx. em ${n}x`} valor={temRenda ? fmt(parcelaMax) : '—'} tom="info" />
+            <Indicador rotulo={`Compra máx. em ${n}x`} valor={temRenda ? fmtK(valorMax) : '—'} tom="ok" />
           </div>
 
           {parcela > 0 && temRenda && statusGeral !== 'green' && (
@@ -265,53 +256,25 @@ export default function Simulador({ store }) {
       </div>
 
       <div className="section-label">mês a mês · com e sem a compra</div>
-      <div className="card sim-tabela">
-        <table>
-          <thead>
-            <tr>
-              <th>Mês</th>
-              <th style={{ textAlign: 'right' }}>Renda</th>
-              <th style={{ textAlign: 'right' }}>Já comprometido</th>
-              <th style={{ textAlign: 'right' }}>Nova parcela</th>
-              <th style={{ textAlign: 'right' }}>Sobra antes</th>
-              <th style={{ textAlign: 'right' }}>Sobra depois</th>
-              <th style={{ width: 150 }}>% da renda</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((l) => (
-              <tr key={l.mes}>
-                <td>
-                  {mesLabel(l.mes)}
-                  {l.mes === hoje && <span className="badge badge-green" style={{ marginLeft: 6, fontSize: 10 }}>hoje</span>}
-                </td>
-                <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 12, color: 'var(--text2)' }} title={l.estimada && l.renda > 0 ? (temPerfil(perfil) ? 'Renda deste mês não cadastrada: prevista pelos meses fracos que você marcou na tela Renda' : 'Renda deste mês não cadastrada: repetindo a última informada') : undefined}>
-                  {l.renda > 0 ? fmtK(l.renda) + (l.estimada ? '*' : '') : '—'}
-                </td>
-                <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 12, color: 'var(--text2)' }}>{fmtK(l.base)}</td>
-                <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 13, color: l.nova ? 'var(--amber)' : 'var(--text3)' }}>
-                  {l.nova ? fmt(l.nova) : '—'}
-                </td>
-                <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 12, color: 'var(--text2)' }}>{l.renda > 0 ? fmtK(l.saldoAntes) : '—'}</td>
-                <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 13, color: l.renda > 0 ? (l.saldoDepois >= 0 ? 'var(--green)' : 'var(--red)') : 'var(--text3)' }}>
-                  {l.renda > 0 ? fmtK(l.saldoDepois) : '—'}
-                </td>
-                <td>
-                  {l.renda > 0 && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <div className="prog-bar" style={{ flex: 1 }}>
-                        <div className="prog-fill" style={{ width: Math.min(100, l.pct) + '%', background: corStatus[l.status] }} />
-                      </div>
-                      <span style={{ fontSize: 11, color: 'var(--text3)', minWidth: 32 }}>{l.pct}%</span>
-                    </div>
-                  )}
-                </td>
-                <td><span className={`badge ${badge[l.status][0]}`}>{badge[l.status][1]}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <p className="cad-sub" style={{ margin: '0 0 8px' }}>O valor à direita de cada mês é quanto sobra <b>depois</b> da nova parcela.</p>
+      <div className="card sim-lista">
+        <Lista rotulo="Mês a mês, com e sem a compra">
+          {linhas.map((l) => (
+            <ItemLista key={l.mes} titulo={mesLabel(l.mes)} destaque={l.mes === hoje}
+              selos={<>{l.mes === hoje && <Selo tom="ok">hoje</Selo>}<Selo tom={badge[l.status][0]}>{badge[l.status][1]}</Selo></>}
+              valor={l.renda > 0 ? fmtK(l.saldoDepois) : '—'} tomValor={l.renda > 0 ? (l.saldoDepois >= 0 ? 'ok' : 'erro') : undefined}
+              meta={<span title={l.estimada && l.renda > 0 ? 'Renda deste mês não cadastrada: ver nota abaixo' : undefined}>
+                renda {l.renda > 0 ? fmtK(l.renda) + (l.estimada ? '*' : '') : '—'} · já comprometido {fmtK(l.base)}{l.nova ? <> · nova parcela <b style={{ color: 'var(--cor-aviso)' }}>{fmt(l.nova)}</b></> : ''}{l.renda > 0 ? ` · sobra antes ${fmtK(l.saldoAntes)}` : ''}
+              </span>}>
+              {l.renda > 0 && (
+                <div className="sim-pct" role="img" aria-label={`${l.pct}% da renda comprometida`}>
+                  <div className="prog-bar"><div className="prog-fill" style={{ width: Math.min(100, l.pct) + '%', background: corStatus[l.status] }} /></div>
+                  <span>{l.pct}% da renda</span>
+                </div>
+              )}
+            </ItemLista>
+          ))}
+        </Lista>
       </div>
       <div style={{ fontSize: 12, color: 'var(--text3)', lineHeight: 1.6, marginBottom: 16 }}>
         * mês sem renda cadastrada: {temPerfil(perfil) ? 'prevista com os meses fracos marcados na tela Renda (férias, aulas fracas).' : 'repete a última renda informada.'} O cálculo usa a renda, as contas fixas ativas
@@ -322,33 +285,15 @@ export default function Simulador({ store }) {
       {cenarios.length > 0 && (
         <>
           <div className="section-label">e se eu parcelar em outro número de vezes?</div>
-          <div className="card sim-tabela">
-            <table>
-              <thead>
-                <tr>
-                  <th>Parcelas</th>
-                  <th style={{ textAlign: 'right' }}>Valor da parcela</th>
-                  <th style={{ textAlign: 'right' }}>Total pago</th>
-                  <th style={{ textAlign: 'right' }}>Folga no pior mês</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {cenarios.map((c) => (
-                  <tr key={c.k} style={c.k === n ? { background: 'var(--bg3)' } : undefined}>
-                    <td>{c.k}x{c.k === n && <span className="badge badge-gray" style={{ marginLeft: 6, fontSize: 10 }}>simulado</span>}</td>
-                    <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 13 }}>{fmt(c.p)}</td>
-                    <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 12, color: 'var(--text2)' }}>{fmt(c.total)}</td>
-                    <td style={{ textAlign: 'right', fontFamily: 'DM Mono', fontSize: 12, color: c.folga - c.p >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                      {fmtK(c.folga - c.p)}
-                    </td>
-                    <td>
-                      <span className={`badge ${c.cabe ? 'badge-green' : 'badge-red'}`}>{c.cabe ? 'Cabe' : 'Não cabe'}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="card sim-lista">
+            <Lista rotulo="Outros parcelamentos">
+              {cenarios.map((c) => (
+                <ItemLista key={c.k} titulo={`${c.k}x de ${fmt(c.p)}`} destaque={c.k === n}
+                  selos={<>{c.k === n && <Selo tom="neutro">simulado</Selo>}<Selo tom={c.cabe ? 'ok' : 'erro'}>{c.cabe ? 'Cabe' : 'Não cabe'}</Selo></>}
+                  valor={fmtK(c.folga - c.p)} tomValor={c.folga - c.p >= 0 ? 'ok' : 'erro'}
+                  meta={<span>total pago {fmt(c.total)} · à direita: folga no pior mês depois da parcela</span>} />
+              ))}
+            </Lista>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text3)', lineHeight: 1.6 }}>
             "Folga no pior mês" é o que sobra, depois da parcela, acima da sua margem de segurança no mês mais apertado do parcelamento.
