@@ -269,6 +269,56 @@ function EditarDivisao({ store, divisao, nomes, aoFechar }) {
   )
 }
 
+// Telefones das pessoas (WhatsApp): config.telefones_pessoas = { nome: "5511912345678" }, valem para todos os aparelhos.
+const telefonesDe = (store) => (store.config && typeof store.config.telefones_pessoas === 'object' && store.config.telefones_pessoas) || {}
+// Valida, normaliza e grava o número de UMA pessoa. Devolve 'salvo' | 'removido' | 'igual' | 'invalido' | 'erro'.
+async function gravarTelefone(store, nome, texto) {
+  const vazio = String(texto).trim() === ''
+  const novo = vazio ? null : normalizarTelefone(texto)
+  if (!vazio && !novo) return 'invalido'
+  const atualMapa = telefonesDe(store)
+  if ((novo || '') === (atualMapa[nome] || '')) return 'igual'
+  const mapa = { ...atualMapa }
+  if (novo) mapa[nome] = novo; else delete mapa[nome]
+  const ok = await store.definirConfig?.('telefones_pessoas', mapa)
+  return ok === false ? 'erro' : novo ? 'salvo' : 'removido'
+}
+
+// Cadastrar ou mudar o WhatsApp de uma pessoa (pelo 📞 do cartão dela).
+function TelefonePessoa({ store, nome, aoFechar }) {
+  const salvo = telefonesDe(store)[nome] || ''
+  const [txt, setTxt] = useState(salvo ? formatarTelefone(salvo) : '')
+  const [msg, setMsg] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  async function salvar() {
+    setOcupado(true)
+    const r = await gravarTelefone(store, nome, txt)
+    setOcupado(false)
+    if (r === 'invalido') return setMsg('invalido')
+    if (r === 'erro') return setMsg('erro')
+    aoFechar()
+  }
+  return (
+    <div className="overlay" onClick={(e) => { if (e.target.className === 'overlay') aoFechar() }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={`Telefone de ${nome}`}>
+        <div className="modal-title">WhatsApp de {nome}</div>
+        <p className="cad-sub" style={{ marginTop: 0 }}>Com o número salvo, o botão do WhatsApp na mensagem de cobrança abre direto a conversa com {nome}. Fica guardado para todos os seus aparelhos.</p>
+        <div className="form-group">
+          <label htmlFor="tp-tel">Número com DDD</label>
+          <input id="tp-tel" type="tel" inputMode="tel" autoComplete="off" autoFocus value={txt} onChange={(e) => { setTxt(e.target.value); setMsg('') }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); salvar() } }} placeholder="(11) 91234-5678" aria-describedby="tp-ajuda" />
+          <small id="tp-ajuda" role="status" className={`cad-sub${msg ? ' dv-tel-erro' : ''}`}>{msg === 'invalido' ? 'Número inválido. Use DDD + número, por exemplo (11) 91234-5678.' : msg === 'erro' ? 'Não consegui salvar agora. Tente de novo.' : 'Aceita (11) 91234-5678, 11912345678 ou +55 11 91234-5678.'}</small>
+        </div>
+        <div className="modal-footer">
+          {salvo && <a className="btn btn-ghost" href={linkWhatsapp('', salvo)} target="_blank" rel="noreferrer" style={{ marginRight: 'auto' }}>Abrir conversa</a>}
+          <button type="button" className="btn btn-ghost" onClick={aoFechar}>Cancelar</button>
+          {salvo && <button type="button" className="btn btn-ghost" disabled={ocupado} onClick={() => { setTxt(''); setMsg('') }}>Limpar</button>}
+          <button type="button" className="btn btn-primary" disabled={ocupado} onClick={salvar}>{ocupado ? 'Salvando…' : txt.trim() === '' && salvo ? 'Remover número' : 'Salvar'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Mensagem de cobrança: o que uma pessoa ainda deve, pronto para copiar ou mandar pelo WhatsApp (editável antes de enviar).
 async function copiarTexto(t) {
   try { await navigator.clipboard.writeText(t); return true } catch { /* sem permissão da área de transferência */ }
@@ -287,7 +337,7 @@ function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
   const [copiado, setCopiado] = useState('')
   const texto = editado ?? gerado
   // WhatsApp de cada pessoa: guardado na configuração do app (config.telefones_pessoas = { nome: "5511912345678" }), vale para todos os aparelhos
-  const telefones = (store.config && typeof store.config.telefones_pessoas === 'object' && store.config.telefones_pessoas) || {}
+  const telefones = telefonesDe(store)
   const nomeAtual = atual?.pessoa || ''
   const salvoAtual = telefones[nomeAtual] || ''
   const [telTxt, setTelTxt] = useState(null) // texto digitado (null = mostra o número salvo da pessoa escolhida)
@@ -361,6 +411,7 @@ export default function Divididos({ store }) {
   const [buscaL, setBuscaL] = useState('')
   const [editando, setEditando] = useState(null) // divisão em edição
   const [cobrando, setCobrando] = useState(false)
+  const [telefoneDe, setTelefoneDe] = useState(null) // nome da pessoa cujo telefone está sendo editado
   const noInicio = !!store.inicioApp && mes <= store.inicioApp
 
   if (!divisoesOk) {
@@ -414,6 +465,7 @@ export default function Divididos({ store }) {
 
       <NovaDivisao store={store} />
       {cobrando && <CobrancaDivisao store={store} mes={mes} pessoas={pessoasDiv} inicial={pessoaF} aoFechar={() => setCobrando(false)} />}
+      {telefoneDe && <TelefonePessoa store={store} nome={telefoneDe} aoFechar={() => setTelefoneDe(null)} />}
       {editando && <EditarDivisao store={store} divisao={editando} nomes={[...new Set([...pessoasDiv, ...(store.pessoas || []).map((p) => p.nome)])]} aoFechar={() => setEditando(null)} />}
 
       {pessoasDiv.length > 0 && (
@@ -421,11 +473,17 @@ export default function Divididos({ store }) {
           <button type="button" className={`dv-quem-card${!pessoaF ? ' ativo' : ''}`} aria-pressed={!pessoaF} onClick={() => setPessoaF('')}>
             <span>Todas</span><b className="mono">{fmt(totalDeve)}</b><small>em aberto</small>
           </button>
-          {pessoasDiv.map((n) => (
-            <button key={n} type="button" className={`dv-quem-card${pessoaF === n ? ' ativo' : ''}`} aria-pressed={pessoaF === n} onClick={() => setPessoaF(pessoaF === n ? '' : n)}>
-              <span>{n}</span><b className="mono">{fmt(deve[n] || 0)}</b><small>{(deve[n] || 0) > 0 ? 'em aberto' : 'nada a receber'}</small>
-            </button>
-          ))}
+          {pessoasDiv.map((n) => {
+            const tel = telefonesDe(store)[n] || ''
+            return (
+              <div key={n} className="dv-quem-item">
+                <button type="button" className={`dv-quem-card${pessoaF === n ? ' ativo' : ''}`} aria-pressed={pessoaF === n} onClick={() => setPessoaF(pessoaF === n ? '' : n)}>
+                  <span>{n}</span><b className="mono">{fmt(deve[n] || 0)}</b><small>{(deve[n] || 0) > 0 ? 'em aberto' : 'nada a receber'}</small>
+                </button>
+                <button type="button" className={`dv-quem-tel${tel ? ' tem' : ''}`} onClick={() => setTelefoneDe(n)} title={tel ? `WhatsApp: ${formatarTelefone(tel)}` : 'Adicionar o WhatsApp'} aria-label={tel ? `Telefone de ${n}: ${formatarTelefone(tel)}. Editar` : `Adicionar o telefone de ${n}`}>{tel ? '📞' : '📞＋'}</button>
+              </div>
+            )
+          })}
         </div>
       )}
 
