@@ -83,6 +83,15 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await p.getByRole('button', { name: '+ Adicionar lugar' }).click()
   await p.locator('.modal').waitFor()
   ok(/falta:\s*o nome do lugar, o valor/.test((await p.locator('.modal .falta-preencher').innerText()).replace(/\s+/g, ' ')), `${nome}: Reserva mostra o que falta (nome do lugar e valor)`)
+  // Faturas: janela de lançar fatura explica o que falta
+  await p.goto(`http://127.0.0.1:${PORTA}/#/faturas`)
+  await p.getByRole('button', { name: '+ Lançar fatura' }).first().click()
+  await p.locator('.modal').waitFor()
+  ok((await p.locator('.modal .falta-preencher.falta').count()) === 1, `${nome}: lançar fatura mostra o que falta antes de preencher`)
+  await p.locator('.modal .modal-fechar').click()
+  await p.goto(`http://127.0.0.1:${PORTA}/#/reserva`)
+  await p.getByRole('button', { name: '+ Adicionar lugar' }).click()
+  await p.locator('.modal').waitFor()
   // rodapé acompanha a rolagem e os botões ficam visíveis
   const rodape = await p.locator('.modal-footer').evaluate((el) => getComputedStyle(el).position)
   ok(rodape === 'sticky', `${nome}: o rodapé com Salvar/Cancelar fica fixo ao rolar a janela`)

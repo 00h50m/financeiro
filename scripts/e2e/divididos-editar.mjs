@@ -68,6 +68,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await dlg.getByRole('button', { name: 'Rose', exact: true }).click()
   ok((await dlg.locator('#ed-pessoa').inputValue()) === 'Rose', `${nome}: tocar em Rose troca a pessoa`)
   await dlg.locator('#ed-valor').fill('')
+  ok(/falta:\s*o valor/.test((await dlg.locator('.falta-preencher').innerText()).replace(/\s+/g, ' ')), `${nome}: valor vazio explica "falta: o valor"`)
   await dlg.locator('#ed-valor').pressSequentially('55,50')
   await dlg.locator('#ed-obs').fill('almoço de domingo')
   ok(/R\$\s?55,50/.test(await dlg.locator('.alert-blue').innerText()), `${nome}: prévia mostra R$ 55,50`)
