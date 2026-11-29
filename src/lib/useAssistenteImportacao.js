@@ -296,7 +296,7 @@ export function useAssistenteImportacao(store, inicial = null) {
       if (somenteAjustes) {
         r = { criadas: 0, atualizadas: 0, movidas: 0, somenteAjustes: true } // nada a gravar na fatura: só as correções nas compras já lançadas (a importação continua como rascunho)
       } else if (conciliando) {
-        const { cartao_id, mes, arquivo_nome, origem_leitura, chave, total_banco, total_extraido, linhas: _l, ...resto } = plano.dados // eslint-disable-line no-unused-vars
+        const { cartao_id, mes, arquivo_nome, origem_leitura, chave, total_banco, total_extraido, linhas: _l, ...resto } = plano.dados  
         r = await conciliarFatura({ importacaoId, operacaoId: conciliando.operacaoId, dados: resto })
         listarImportadas(sb).then(setImportadas).catch(() => {})
       } else {

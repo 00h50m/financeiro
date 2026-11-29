@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fmt, mesLabel } from '../lib/utils'
-import { confirmar, avisar } from '../lib/dialogos'
+import { avisar } from '../lib/dialogos'
 
 // Campo para informar o valor REAL de uma conta variável em um mês. Salva ao sair do campo (ou Enter); só aquele mês muda.
 // `fixo` = conta já resolvida para o mês (fixosAtivos): traz valor, estimado.  `real` = valor real já informado (ou undefined).

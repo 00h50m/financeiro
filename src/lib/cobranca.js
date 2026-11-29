@@ -20,7 +20,7 @@ export function pendenciasDaPessoa(d, pessoa, mes, { incluirAnteriores = false, 
 }
 
 // Texto da mensagem. `fmt` formata reais (R$ 1.234,56). `pix` é opcional.
-export function textoCobranca({ pessoa, mes, itens, total, fmt, pix = '' }) {
+export function textoCobranca({ pessoa, itens, total, fmt, pix = '' }) {
   if (!itens.length) return ''
   const meses = [...new Set(itens.map((x) => x.mes))]
   const linha = (x) => `• ${x.descricao}${x.parcela ? ` (parcela ${x.parcela.num}/${x.parcela.total})` : x.tipo === 'fixo' ? ' (conta fixa)' : ''} — ${fmt(x.valor)}`

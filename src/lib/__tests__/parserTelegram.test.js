@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { interpretarMensagem, parseValor, parseData } from '../parserTelegram'
-import { cartoes, pessoas } from './fixtures'
 
 const gente = [
   { id: 'p-gi', nome: 'Giovanna', apelidos: ['gi'] },

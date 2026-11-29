@@ -117,9 +117,9 @@ export default function Inicio({ store, irPara }) {
     const aniv = aniversariantes(store.clientes || [], hojeISO, 7)
     return hojeLista.length || atrasados || receber > 0 || r.faturado || r.previsto || retornos.length || aniv.length ? { hoje: hojeLista, atrasados, r, receber, retornos, aniv } : null
   }, [store.atendimentosOk, store.atendimentos, store.clientes, store.servicos, store.pacotesOk, mes, hojeISO])
-  const aulasCard = useMemo(() => (perfil.aulas ? cartaoAulasInicio(store, hojeISO, mes) : null), [store.aulasOk, store.alunos, store.aulas, store.aulasFech, store.aulasMesBase, store.aulasPausas, store.inicioApp, mes, hojeISO]) // eslint-disable-line react-hooks/exhaustive-deps
+  const aulasCard = useMemo(() => (perfil.aulas ? cartaoAulasInicio(store, hojeISO, mes) : null), [store.aulasOk, store.alunos, store.aulas, store.aulasFech, store.aulasMesBase, store.aulasPausas, store.inicioApp, mes, hojeISO])  
   const realizarAula = (a) => store.atualizarAula(a.id, patchRealizar(a, a.duracao_min, new Date().toISOString()))
-  const planoDividas = useMemo(() => (store.dividas?.length ? resumoDoPlano(store, hojeSP()) : null), [store.dividas, store.rendas, store.fixos, store.compras, store.faturas, store.fixosPagamentos, store.comprasPagamentos, store.adiamentos, store.rendaSazonal]) // eslint-disable-line react-hooks/exhaustive-deps
+  const planoDividas = useMemo(() => (store.dividas?.length ? resumoDoPlano(store, hojeSP()) : null), [store.dividas, store.rendas, store.fixos, store.compras, store.faturas, store.fixosPagamentos, store.comprasPagamentos, store.adiamentos, store.rendaSazonal])  
   const sazonal = useProjecaoSazonal(store, 12)
   const fechado = mesFechado(store.fechamentos, mes)
   const semRenda = d.entrada === 0 && d.saldoAnterior === 0
