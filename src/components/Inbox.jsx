@@ -8,6 +8,11 @@ import { compilar } from '../lib/filtro'
 import { CampoBusca, ResumoFiltro } from './FiltroLista'
 import { confirmar, avisar } from '../lib/dialogos'
 import CampoDinheiro from './ui/CampoDinheiro'
+import Selo from './ui/Selo'
+import Indicador from './ui/Indicador'
+import EstadoVazio from './ui/EstadoVazio'
+import { Lista, ItemLista } from './ui/Lista'
+import Secao from './Secao'
 
 const ORIGENS = {
   manual: '✍️ Manual',
@@ -24,6 +29,9 @@ const ROTULO_FALTA = { pessoa: 'pessoa', cartao: 'cartão ou forma de pagamento'
 const FORMAS = [['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['boleto', 'Boleto'], ['outro', 'Outro (sem cartão)']]
 const fmtData = (iso) => (iso || '').slice(0, 10).split('-').reverse().join('/')
 const STATUS_RESOLVIDO = { confirmado: ['green', 'Lançado'], vinculado: ['blue', 'Vinculado'], ignorado: ['gray', 'Ignorado'] }
+const TOM_SELO = { green: 'ok', blue: 'info', gray: 'neutro', amber: 'aviso', red: 'erro' }
+// "Pronto": tem tudo o que falta para virar compra e não parece com nada já lançado (esses dá para confirmar em lote)
+const eventoPronto = (e) => e.status === 'pendente' && !(e.faltando || []).length && !(e.match_nivel && e.match_nivel !== 'nenhum' && e.match_compra_id)
 
 // "Pagamento" junta cartão e forma sem cartão num único seletor: id do cartão ou "forma:pix".
 const pagamentoDe = (ev) => (ev.cartao_id ? ev.cartao_id : ev.forma_pagamento && ev.forma_pagamento !== 'cartao' ? `forma:${ev.forma_pagamento}` : '')
@@ -265,11 +273,14 @@ function NovoNoInbox({ store, onFechar }) {
 }
 
 export default function Inbox({ store }) {
-  const { eventos, regras, aliases, compras, inboxOk, adicionarRegras } = store
+  const { eventos, regras, aliases, compras, inboxOk, adicionarRegras, confirmarEvento } = store
   const [novo, setNovo] = useState(false)
   const [aprendendo, setAprendendo] = useState(false)
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState('') // 'pendentes' | 'resolvidos'
+  const [lote, setLote] = useState(null) // { feitos, total } enquanto confirma vários
+  const [aviso, setAviso] = useState('')
+  const [abertas, setAbertas] = useState({ prontos: true, atencao: true })
   const { combina } = compilar(busca)
   const filtroAtivo = !!(busca.trim() || filtroStatus)
   const combinaEvento = (e) => combina({
@@ -281,6 +292,26 @@ export default function Inbox({ store }) {
   const pendentes = filtroStatus === 'resolvidos' ? [] : todosPendentes.filter(combinaEvento)
   // sem filtro: só os 8 mais recentes; com busca/filtro: todos os que combinam
   const resolvidos = filtroStatus === 'pendentes' ? [] : (filtroAtivo ? todosResolvidos.filter(combinaEvento) : todosResolvidos.slice(0, 8))
+
+  const prontos = pendentes.filter(eventoPronto)
+  const atencao = pendentes.filter((e) => !eventoPronto(e))
+  const somaPend = todosPendentes.reduce((t, e) => t + Number(e.valor || 0), 0)
+
+  // Confirma de uma vez os que estão prontos (com confirmação, mostrando quantos e quanto). Um por um: se algum falhar, os outros continuam.
+  async function confirmarProntos() {
+    const alvo = prontos
+    const total = alvo.reduce((t, e) => t + Number(e.valor || 0), 0)
+    if (!await confirmar({ titulo: 'Confirmar os prontos', texto: `Lançar ${alvo.length} ${alvo.length === 1 ? 'compra' : 'compras'} (${fmt(total)}) com a categoria, o cartão e a pessoa que o app já escolheu?\n\nDá para conferir e editar cada uma depois em Compras.`, confirmar: `Lançar ${alvo.length}` })) return
+    setAviso(''); setLote({ feitos: 0, total: alvo.length })
+    let ok = 0
+    let falhas = 0
+    for (const e of alvo) {
+      try { (await confirmarEvento(e.id)) === false ? falhas++ : ok++ } catch { falhas++ }
+      setLote({ feitos: ok + falhas, total: alvo.length })
+    }
+    setLote(null)
+    setAviso(`${ok} ${ok === 1 ? 'compra lançada' : 'compras lançadas'}.${falhas ? ` ${falhas} não ${falhas === 1 ? 'foi lançada' : 'foram lançadas'}: confira abaixo.` : ''}`)
+  }
 
   if (!inboxOk) {
     return (
@@ -307,9 +338,14 @@ export default function Inbox({ store }) {
 
   return (
     <div className="page">
-      <div className="alert alert-blue">
-        Lançamentos que chegaram de outras fontes (Telegram, notificações do celular, fatura) e ainda não viraram compra.
-        Nada entra nas suas contas sem a sua confirmação.
+      <p className="cad-sub" style={{ margin: '0 0 12px' }}>
+        Lançamentos que chegaram de outras fontes (notificações do celular, Telegram, fatura) e ainda não viraram compra. Nada entra nas suas contas sem a sua confirmação.
+      </p>
+
+      <div className="indicadores">
+        <Indicador rotulo="Pendentes" valor={todosPendentes.length} tom={todosPendentes.length ? 'aviso' : 'ok'} sub={todosPendentes.length ? 'esperando você' : 'tudo em dia'} />
+        <Indicador rotulo="Valor pendente" valor={fmt(somaPend)} />
+        <Indicador rotulo="Prontos para confirmar" valor={todosPendentes.filter(eventoPronto).length} tom="info" sub="sem nada faltando" />
       </div>
 
       <div className="toolbar">
@@ -319,49 +355,55 @@ export default function Inbox({ store }) {
             {aprendendo ? 'Aprendendo...' : 'Aprender categorias com o histórico'}
           </button>
         )}
-      </div>
-
-      {eventos.length > 0 && (
-        <div className="toolbar">
-          <CampoBusca valor={busca} onChange={setBusca} />
+        {eventos.length > 0 && <CampoBusca valor={busca} onChange={setBusca} />}
+        {eventos.length > 0 && (
           <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} aria-label="Filtrar por situação">
-            <option value="">Pendentes e resolvidos</option>
+            <option value="">Todos</option>
             <option value="pendentes">Só pendentes</option>
             <option value="resolvidos">Só resolvidos</option>
           </select>
-        </div>
-      )}
+        )}
+      </div>
       <ResumoFiltro ativo={filtroAtivo} mostrando={pendentes.length + resolvidos.length} total={eventos.length} onLimpar={() => { setBusca(''); setFiltroStatus('') }} />
+      {aviso && <div className="alert alert-green" role="status">{aviso}</div>}
 
       {novo && <NovoNoInbox store={store} onFechar={() => setNovo(false)} />}
 
       {pendentes.length === 0 ? (
         filtroStatus === 'resolvidos' ? null : (
-          <div className="card"><div className="empty">{filtroAtivo && todosPendentes.length > 0 ? 'Nenhum lançamento pendente com esses filtros.\nTente outro termo ou clique em "Limpar filtros".' : 'Nada pendente.\nQuando algo chegar, aparece aqui para você confirmar.'}</div></div>
+          <EstadoVazio titulo={filtroAtivo && todosPendentes.length > 0 ? 'Nenhum pendente com esses filtros' : 'Nada pendente'}
+            texto={filtroAtivo && todosPendentes.length > 0 ? 'Tente outro termo ou limpe os filtros.' : 'Quando uma compra chegar pela notificação do celular, pelo Telegram ou pela fatura, ela aparece aqui para você confirmar.'}
+            acao={filtroAtivo && todosPendentes.length > 0 ? 'Limpar filtros' : null} aoClicar={() => { setBusca(''); setFiltroStatus('') }} />
         )
       ) : (
-        pendentes.map((ev) => <CartaoEvento key={ev.id} ev={ev} store={store} />)
+        <>
+          {prontos.length > 0 && (
+            <Secao titulo="Prontos para confirmar" info={`${prontos.length} ${prontos.length === 1 ? 'lançamento' : 'lançamentos'}`} infoSempre destaque={fmt(prontos.reduce((t, e) => t + Number(e.valor || 0), 0))} aberto={abertas.prontos} onToggle={() => setAbertas((a) => ({ ...a, prontos: !a.prontos }))}>
+              <div className="inb-lote">
+                <span className="cad-sub">Já têm categoria, cartão e pessoa. Confira e confirme um a um, ou todos de uma vez.</span>
+                <button type="button" className="btn btn-primary btn-sm" disabled={!!lote} onClick={confirmarProntos}>{lote ? `Lançando ${lote.feitos}/${lote.total}…` : `Confirmar os ${prontos.length} prontos`}</button>
+              </div>
+              <div className="inb-cartoes">{prontos.map((ev) => <CartaoEvento key={ev.id} ev={ev} store={store} />)}</div>
+            </Secao>
+          )}
+          {atencao.length > 0 && (
+            <Secao titulo="Precisam de você" info={`${atencao.length} ${atencao.length === 1 ? 'lançamento' : 'lançamentos'} · falta dado ou parece já lançado`} infoSempre destaque={fmt(atencao.reduce((t, e) => t + Number(e.valor || 0), 0))} aberto={abertas.atencao} onToggle={() => setAbertas((a) => ({ ...a, atencao: !a.atencao }))}>
+              <div className="inb-cartoes">{atencao.map((ev) => <CartaoEvento key={ev.id} ev={ev} store={store} />)}</div>
+            </Secao>
+          )}
+        </>
       )}
 
       {resolvidos.length > 0 && (
         <>
           <div className="section-label">Resolvidos recentemente</div>
           <div className="card">
-            <table>
-              <tbody>
-                {resolvidos.map((e) => {
-                  const [cor, rotulo] = STATUS_RESOLVIDO[e.status] || ['gray', e.status]
-                  return (
-                    <tr key={e.id}>
-                      <td>{e.descricao_original}<div style={{ fontSize: 11, color: 'var(--text3)' }}>{nomeOrigem(e)}</div></td>
-                      <td className="mono">{fmt(e.valor)}</td>
-                      <td>{fmtData(e.data_evento)}</td>
-                      <td><span className={`badge badge-${cor}`}>{rotulo}</span></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <Lista rotulo="Resolvidos recentemente">
+              {resolvidos.map((e) => {
+                const [cor, rotulo] = STATUS_RESOLVIDO[e.status] || ['gray', e.status]
+                return <ItemLista key={e.id} titulo={e.descricao_original} selos={<Selo tom={TOM_SELO[cor] || 'neutro'}>{rotulo}</Selo>} valor={fmt(e.valor)} meta={<span>{nomeOrigem(e)} · {fmtData(e.data_evento)}</span>} />
+              })}
+            </Lista>
           </div>
         </>
       )}

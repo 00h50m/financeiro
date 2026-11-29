@@ -1499,3 +1499,6 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .dv-quem-tel { position: absolute; top: 4px; right: 4px; min-width: 36px; min-height: 36px; padding: 0 6px; border-radius: var(--raio-pilula); background: transparent; border: 0; font-size: 14px; cursor: pointer; opacity: .55; line-height: 1; }
 .dv-quem-tel.tem { opacity: 1; background: var(--cor-ok-bg); }
 .dv-quem-tel:hover, .dv-quem-tel:focus-visible { opacity: 1; background: var(--bg3); }
+.inb-lote { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--border); }
+.inb-cartoes { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; }
+.inb-cartoes > .card { margin: 0; }
