@@ -87,7 +87,7 @@ export default function Pessoas({ store }) {
                 </div>
                 <div className="cad-tile-acoes">
                   <button className="btn btn-ghost btn-sm" onClick={() => renomear(p)}>Renomear</button>
-                  <button className="btn btn-danger" onClick={() => remover(p)} aria-label={`Remover ${p.nome}`}>×</button>
+                  <button className="btn btn-danger" onClick={() => remover(p)} aria-label={`Remover ${p.nome}`}>Remover</button>
                 </div>
               </article>
             )

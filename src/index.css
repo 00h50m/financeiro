@@ -1523,3 +1523,6 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 /* Início: o valor dos três blocos pequenos não quebra entre "R$" e o número em telas estreitas */
 .ini-ap-valor { white-space: nowrap; }
 @media (max-width: 420px) { .ini-ap-valor { font-size: 13px; } }
+
+/* Importar fatura: no celular a etapa atual ocupa o espaço que sobra e mostra o nome inteiro */
+@media (max-width: 520px) { .imp-progresso li { flex: 0 0 auto; min-width: 40px; } .imp-progresso li.atual { flex: 1 1 auto; } }
