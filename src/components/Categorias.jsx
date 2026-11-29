@@ -194,7 +194,7 @@ export default function Categorias({ store }) {
               <div style={{ padding: '4px 16px 16px', borderTop: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
                   <button className="btn btn-ghost btn-sm" onClick={() => renomear(cat)}>Renomear categoria</button>
-                  <button className="btn btn-danger" style={{ marginLeft: 'auto' }} onClick={() => remover(cat)} aria-label={`Remover ${cat.nome}`}>×</button>
+                  <button className="btn btn-danger" style={{ marginLeft: 'auto' }} onClick={() => remover(cat)} aria-label={`Remover ${cat.nome}`}>Remover</button>
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
