@@ -5,10 +5,13 @@ import { mesesParaJuntar } from '../lib/rendaSazonal'
 import { fmt, fmtK, nowYM, hojeSP } from '../lib/utils'
 import { detalhePagamentos, rendaDoMes } from '../lib/financeiro'
 import { saldoMeta, deltaParaSaldo } from '../lib/metas'
-import { reaisParaCentavos } from '../lib/aulas'
 import { LIQUIDEZ_CURTA, totalReserva, totalPorLiquidez, aplicarFonte } from '../lib/reserva'
 import ModalFonteReserva from './ModalFonteReserva'
 import { avisar } from '../lib/dialogos'
+import Selo from './ui/Selo'
+import Indicador from './ui/Indicador'
+import CampoDinheiro from './ui/CampoDinheiro'
+import { Lista, ItemLista } from './ui/Lista'
 
 const METAS = [3, 6, 9, 12]
 const BASES = {
@@ -70,18 +73,17 @@ export default function Reserva({ store }) {
   // Com meses fracos marcados na Renda, o ritmo real muda ao longo do ano: junta mês a mês, e o mês no vermelho conta como retirada.
   const mesesSazonal = sazonal.ativo && falta > 0 ? mesesParaJuntar(sazonal.meses, falta) : null
 
-  let status = { badge: 'badge-gray', texto: 'Sem reserva informada' }
+  let status = { tom: 'neutro', texto: 'Sem reserva informada' }
   if (guardado > 0) {
-    if (meta > 0 && guardado >= meta) status = { badge: 'badge-green', texto: 'Meta atingida' }
-    else if (mesesBase < 1) status = { badge: 'badge-red', texto: 'Menos de 1 mês coberto' }
-    else if (mesesBase < 3) status = { badge: 'badge-amber', texto: 'Começando' }
-    else status = { badge: 'badge-blue', texto: 'A caminho da meta' }
+    if (meta > 0 && guardado >= meta) status = { tom: 'ok', texto: 'Meta atingida' }
+    else if (mesesBase < 1) status = { tom: 'erro', texto: 'Menos de 1 mês coberto' }
+    else if (mesesBase < 3) status = { tom: 'aviso', texto: 'Começando' }
+    else status = { tom: 'info', texto: 'A caminho da meta' }
   }
 
   async function atualizarValor() {
-    const c = reaisParaCentavos(valor)
-    if (valor === '' || c == null) { avisar('Não entendi esse valor. Exemplo: 2.540 ou 2.540,50'); return }
-    const v = c / 100
+    const v = Math.round(Number(valor) * 100) / 100 // o campo entrega o número em texto simples (2540.5)
+    if (valor === '' || !Number.isFinite(v) || v < 0) { avisar('Não entendi esse valor. Exemplo: 2.540 ou 2.540,50'); return }
     setSalvando(true)
     if (metaReserva) {
       const delta = deltaParaSaldo(guardado, v)
@@ -122,47 +124,25 @@ export default function Reserva({ store }) {
     <div className="page">
       {modal && <ModalFonteReserva fonte={modal.fonte} onSalvar={salvarFonte} onRemover={removerFonte} onClose={() => setModal(null)} />}
 
-      <div className="metric-grid">
-        <div className="metric">
-          <div className="metric-label">Para emergência</div>
-          <div className="metric-val blue">{guardado > 0 ? fmtK(guardado) : '—'}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>{usaFontes ? `${reservaFontes.length} ${reservaFontes.length === 1 ? 'lugar' : 'lugares'}` : atualizadaEm ? `atualizado em ${dataFmt(atualizadaEm)}` : 'ainda sem valor'}</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">Disponível na hora</div>
-          <div className="metric-val green">{usaFontes ? fmtK(liquidez.na_hora) : '—'}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>{usaFontes ? (liquidez.poucos_dias + liquidez.travado > 0 ? `+ ${fmtK(liquidez.poucos_dias + liquidez.travado)} com prazo para sacar` : 'tudo pode ser sacado já') : 'cadastre onde está o dinheiro'}</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">Cobre das contas fixas</div>
-          <div className="metric-val green">{guardado > 0 && custoFixos > 0 ? mesesFixos.toFixed(1).replace('.', ',') + ' meses' : '—'}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>fixos: {fmtK(custoFixos)}/mês</div>
-        </div>
-        <div className="metric">
-          <div className="metric-label">Cobre do compromisso total</div>
-          <div className="metric-val green">{guardado > 0 && custoTotal > 0 ? mesesTotal.toFixed(1).replace('.', ',') + ' meses' : '—'}</div>
-          <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>total: {fmtK(custoTotal)}/mês</div>
-        </div>
+      <div className="indicadores">
+        <Indicador rotulo="Para emergência" valor={guardado > 0 ? fmtK(guardado) : '—'} tom="info" sub={usaFontes ? `${reservaFontes.length} ${reservaFontes.length === 1 ? 'lugar' : 'lugares'}` : atualizadaEm ? `atualizado em ${dataFmt(atualizadaEm)}` : 'ainda sem valor'} />
+        <Indicador rotulo="Disponível na hora" valor={usaFontes ? fmtK(liquidez.na_hora) : '—'} tom="ok" sub={usaFontes ? (liquidez.poucos_dias + liquidez.travado > 0 ? `+ ${fmtK(liquidez.poucos_dias + liquidez.travado)} com prazo para sacar` : 'tudo pode ser sacado já') : 'cadastre onde está o dinheiro'} />
+        <Indicador rotulo="Cobre das contas fixas" valor={guardado > 0 && custoFixos > 0 ? mesesFixos.toFixed(1).replace('.', ',') + ' meses' : '—'} tom="ok" sub={`fixos: ${fmtK(custoFixos)}/mês`} />
+        <Indicador rotulo="Cobre do compromisso total" valor={guardado > 0 && custoTotal > 0 ? mesesTotal.toFixed(1).replace('.', ',') + ' meses' : '—'} tom="ok" sub={`total: ${fmtK(custoTotal)}/mês`} />
       </div>
 
       {reservaFontesOk ? (
         <Secao titulo="Onde está o dinheiro" info={usaFontes ? `${fmt(guardado)} no total` : 'nada cadastrado'} aberto={sec.fontes} onToggle={alt('fontes')}>
           <div style={{ padding: '4px 18px 18px', borderTop: '1px solid var(--border)' }}>
             {usaFontes ? (
-              <table className="tabela-compacta">
-                <thead><tr><th>Lugar</th><th>Saque</th><th style={{ textAlign: 'right' }}>Valor</th><th /></tr></thead>
-                <tbody>
-                  {reservaFontes.map((f) => (
-                    <tr key={f.id}>
-                      <td>{f.nome}{f.observacao && <div className="cad-sub">{f.observacao}</div>}</td>
-                      <td><span className={`badge ${f.liquidez === 'na_hora' ? 'badge-green' : f.liquidez === 'poucos_dias' ? 'badge-amber' : 'badge-gray'}`}>{LIQUIDEZ_CURTA[f.liquidez]}</span></td>
-                      <td className="mono" style={{ textAlign: 'right' }}>{fmt(f.valor)}</td>
-                      <td><button className="link-btn" onClick={() => setModal({ fonte: f })}>editar</button></td>
-                    </tr>
-                  ))}
-                  <tr style={{ fontWeight: 600 }}><td>Total</td><td /><td className="mono" style={{ textAlign: 'right' }}>{fmt(guardado)}</td><td /></tr>
-                </tbody>
-              </table>
+              <Lista rotulo="Onde está o dinheiro da reserva">
+                {reservaFontes.map((f) => (
+                  <ItemLista key={f.id} titulo={f.nome} selos={<Selo tom={f.liquidez === 'na_hora' ? 'ok' : f.liquidez === 'poucos_dias' ? 'aviso' : 'neutro'}>{LIQUIDEZ_CURTA[f.liquidez]}</Selo>} valor={fmt(f.valor)}
+                    meta={f.observacao ? <span>{f.observacao}</span> : null}
+                    acoes={<button className="btn btn-ghost btn-sm" onClick={() => setModal({ fonte: f })}>Editar</button>} />
+                ))}
+                <ItemLista titulo="Total" valor={fmt(guardado)} />
+              </Lista>
             ) : (
               <div className="cad-sub" style={{ margin: '10px 0' }}>
                 {guardadoLegado > 0
@@ -181,7 +161,7 @@ export default function Reserva({ store }) {
               <div className="form-group" style={{ maxWidth: 360 }}>
                 <label>Quanto você tem guardado hoje (R$)</label>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <input inputMode="decimal" placeholder={guardadoLegado > 0 ? String(guardadoLegado).replace('.', ',') : '0,00'} value={valor} onChange={(e) => setValor(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') atualizarValor() }} />
+                  <CampoDinheiro value={valor} onChange={setValor} placeholder={guardadoLegado > 0 ? String(guardadoLegado).replace('.', ',') : '0,00'} onKeyDown={(e) => { if (e.key === 'Enter') atualizarValor() }} />
                   <button className="btn btn-primary" onClick={atualizarValor} disabled={valor === '' || salvando}>{salvando ? '...' : 'Salvar'}</button>
                 </div>
                 <div className="cad-sub" style={{ marginTop: 6 }}>Pode digitar 2.540 ou 2.540,50.</div>
@@ -206,7 +186,7 @@ export default function Reserva({ store }) {
           <Secao titulo={`Plano: cobrir ${metaMeses} meses`} info={status.texto} destaque={`${pct}%`} aberto={sec.prog} onToggle={alt('prog')}>
             <div style={{ padding: '4px 18px 18px', borderTop: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-                <span className={`badge ${status.badge}`}>{status.texto}</span>
+                <Selo tom={status.tom}>{status.texto}</Selo>
                 <span className="mono" style={{ fontSize: 13, color: 'var(--text2)' }}>{fmt(guardado)} de {fmt(meta)} · {pct}%</span>
               </div>
               <div className="prog-bar" style={{ height: 10 }}>
