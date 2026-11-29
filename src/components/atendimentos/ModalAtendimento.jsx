@@ -6,6 +6,7 @@ import { pacotesUsaveis, saldoPacote } from '../../lib/atendimentosExtra'
 import CampoHorario from '../aulas/CampoHorario'
 import SeletorDuracao from '../aulas/SeletorDuracao'
 import { confirmar } from '../../lib/dialogos'
+import FaltaPreencher from '../ui/FaltaPreencher'
 
 // Marcar ou editar um atendimento. O serviço traz preço, duração e material como ponto de partida; tudo pode ser ajustado.
 export default function ModalAtendimento({ atendimento, dataInicial, clienteInicial = '', pacoteInicial = '', pacotes = [], pacotesOk = false, clientes, servicos, atendimentos, onSalvar, onRemover, onNovaCliente, onClose }) {
@@ -94,6 +95,7 @@ export default function ModalAtendimento({ atendimento, dataInicial, clienteInic
           <div className="form-group"><label>Observação</label><input value={f.observacao} onChange={set('observacao')} placeholder="Opcional" /></div>
         </div>
         {conflito && <div className="alert alert-amber">Esse horário bate com {nomeDe(conflito.cliente_id)} ({conflito.horario}, {conflito.servico_nome}). Dá para salvar mesmo assim.</div>}
+        <FaltaPreencher itens={[['a cliente', !!cliente], ['o serviço', !!nome], ['a data', !!f.data], ['o valor', valorC != null], ['o custo do material (pode ser 0)', materialC != null]]} />
         <div className="modal-footer">
           {edicao && <button className="btn btn-ghost" style={{ marginRight: 'auto' }} onClick={remover}>Apagar</button>}
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>

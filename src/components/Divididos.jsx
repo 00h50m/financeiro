@@ -362,7 +362,7 @@ function CobrancaDivisao({ store, mes, pessoas, inicial, aoFechar }) {
 
   return (
     <div className="overlay" onClick={(e) => { if (e.target.className === 'overlay') aoFechar() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="Mensagem de cobrança">
+      <div className="modal" data-sem-enter role="dialog" aria-modal="true" aria-label="Mensagem de cobrança">
         <div className="modal-title">Mensagem de cobrança · {mesLabel(mes)}</div>
         {lista.length === 0 ? (
           <EstadoVazio titulo="Nada pendente para cobrar" texto={anteriores ? 'Ninguém tem parte em aberto.' : `Ninguém tem parte em aberto em ${mesLabel(mes)}. Marque "incluir meses anteriores" para ver o que ficou para trás.`} />

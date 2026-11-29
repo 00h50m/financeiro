@@ -3,6 +3,7 @@ import { fmt } from '../../lib/utils'
 import { reaisParaCentavos } from '../../lib/aulas'
 import SeletorDuracao from '../aulas/SeletorDuracao'
 import { confirmar } from '../../lib/dialogos'
+import FaltaPreencher from '../ui/FaltaPreencher'
 
 // Serviço do catálogo: preço, duração e quanto de material ele gasta (para mostrar quanto sobra de cada atendimento).
 export default function ModalServico({ servico, comRetorno = false, onSalvar, onRemover, onClose }) {
@@ -38,6 +39,7 @@ export default function ModalServico({ servico, comRetorno = false, onSalvar, on
         <div className="form-group"><label>Material gasto por atendimento (R$) <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(opcional)</span></label><input inputMode="decimal" value={f.material} onChange={set('material')} placeholder="Ex.: 25" /></div>
         {comRetorno && <div className="form-group" style={{ maxWidth: 260 }}><label>Costuma voltar a cada (dias) <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(opcional)</span></label><input type="number" min="1" max="730" value={f.retorno} onChange={set('retorno')} placeholder="Ex.: 30" /></div>}
         {preco != null && <div className="cad-sub">Sobra por atendimento: <b>{fmt(Math.max(0, (preco - (material || 0)) / 100))}</b></div>}
+        <FaltaPreencher itens={[['o nome', !!f.nome.trim()], ['o preço', preco != null], ['o custo do material (pode ser 0)', material != null]]} />
         <div className="modal-footer">
           {servico?.id && (
             <span style={{ marginRight: 'auto', display: 'flex', gap: 6 }}>

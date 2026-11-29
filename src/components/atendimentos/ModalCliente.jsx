@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { confirmar } from '../../lib/dialogos'
+import FaltaPreencher from '../ui/FaltaPreencher'
 
 // Cadastro da cliente: nome e telefone bastam; aniversário e observações (alergias, preferências) ajudam no atendimento.
 export default function ModalCliente({ cliente, onSalvar, onRemover, onClose }) {
@@ -31,6 +32,7 @@ export default function ModalCliente({ cliente, onSalvar, onRemover, onClose }) 
           <div className="form-group"><label>Aniversário <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(opcional)</span></label><input type="date" value={f.nascimento} onChange={set('nascimento')} /></div>
         </div>
         <div className="form-group"><label>Observações <span style={{ fontWeight: 400, color: 'var(--text3)' }}>(alergias, preferências)</span></label><input value={f.observacoes} onChange={set('observacoes')} placeholder="Ex.: pele sensível, alergia a ácido" /></div>
+        <FaltaPreencher itens={[['o nome', !!f.nome.trim()]]} />
         <div className="modal-footer">
           {cliente?.id && (
             <span style={{ marginRight: 'auto', display: 'flex', gap: 6 }}>

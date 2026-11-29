@@ -15,7 +15,7 @@ export function Dialogo({ tipo = 'confirmar', titulo, texto, confirmar = 'Confir
   const confirmou = () => onResposta(tipo === 'pedir' ? digitado : true)
   return (
     <div className="overlay" onClick={cancelou}>
-      <div className="modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal" data-dialogo="1" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-title">{titulo || (tipo === 'avisar' ? 'Aviso' : 'Confirmar')}</div>
         {texto && <p className="dialogo-texto">{texto}</p>}
         {tipo === 'pedir' && (
