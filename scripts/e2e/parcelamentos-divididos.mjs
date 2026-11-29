@@ -56,6 +56,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await a.goto(`http://127.0.0.1:${PORTA}/#/parcelamentos`)
   await a.waitForSelector('.estado-vazio')
   ok(/Nenhum parcelamento ativo/.test(await a.locator('.estado-vazio').innerText()), `${nome}: parcelamentos vazio com estado padrão`)
+  ok((await a.locator('.indicador-valor.erro, .indicador-valor.aviso').count()) === 0, `${nome}: parcelamentos zerados não usam cor de alerta`)
   await c1.close()
   DB.compras = [PARC]
   DB.divisoes = [{ id: 'dv1', tipo: 'compra', ref_id: 'cp1', pessoa: 'Sabrina', modo: 'valor', valor: 100, criada_em: '2026-10-01T00:00:00Z' }]
