@@ -1519,3 +1519,7 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 
 .modal-footer > .falta-preencher { flex: 0 0 100%; margin: 0; text-align: left; }
 .modal-footer > .falta-preencher:empty { display: none; }
+
+/* Início: o valor dos três blocos pequenos não quebra entre "R$" e o número em telas estreitas */
+.ini-ap-valor { white-space: nowrap; }
+@media (max-width: 420px) { .ini-ap-valor { font-size: 13px; } }

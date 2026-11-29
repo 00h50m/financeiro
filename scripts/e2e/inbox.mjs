@@ -85,7 +85,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
     await p.getByText(/2 compras lançadas/).waitFor()
     ok(true, 'avisa "2 compras lançadas"')
   } else {
-    await p.getByPlaceholder(/Busque por nome/).fill('uber')
+    await p.getByPlaceholder(/^Buscar: nome/).fill('uber')
     ok((await p.getByText('Nenhum pendente com esses filtros').count()) === 1, `${nome}: busca sem pendentes mostra o estado vazio com ação de limpar`)
   }
   ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, `${nome}: sem rolagem horizontal`)

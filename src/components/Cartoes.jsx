@@ -156,7 +156,7 @@ export default function Cartoes({ store }) {
               <div className="cad-tile-limite">{renderLimite(c)}</div>
               <div className="cad-tile-acoes">
                 <button className="btn btn-ghost btn-sm" onClick={() => abrir(c)}>Editar</button>
-                <button className="btn btn-danger" onClick={() => remover(c)} aria-label={`Remover ${c.nome}`}>×</button>
+                <button className="btn btn-danger" onClick={() => remover(c)} aria-label={`Remover ${c.nome}`}>Remover</button>
               </div>
             </article>
           ))}
