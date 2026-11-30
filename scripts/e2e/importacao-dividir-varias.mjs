@@ -78,7 +78,7 @@ ok(/1 linha não pode/.test(await painel.innerText()) && /Aplicar a 1 linha/.tes
 await painel.getByRole('button', { name: 'Metade (50%)' }).click()
 await painel.getByRole('button', { name: /Aplicar a 2 linhas/ }).click()
 ok(/Divisão aplicada a 2 linhas/.test(await p.locator('.alert-green').innerText()), 'aviso "Divisão aplicada a 2 linhas"')
-ok(/Sabrina/.test(await p.locator('.imp-linha.nova', { hasText: /CENTRAL/i }).locator('.imp-rapida').innerText()) && /Sabrina/.test(await p.locator('.imp-linha.nova', { hasText: /SAO JOAO/i }).locator('.imp-rapida').innerText()), 'as duas linhas mostram a divisão com a Sabrina')
+ok(/Sabrina/.test(await p.locator('.imp-linha.nova', { hasText: /CENTRAL/i }).locator('.imp-rapida[role="group"]').innerText()) && /Sabrina/.test(await p.locator('.imp-linha.nova', { hasText: /SAO JOAO/i }).locator('.imp-rapida[role="group"]').innerText()), 'as duas linhas mostram a divisão com a Sabrina')
 ok((await p.locator('.imp-linha.nova', { hasText: /PADARIA/i }).locator('.imp-rapida-chip').count()) === 0, 'a padaria (não selecionada) ficou sem divisão')
 await p.getByRole('button', { name: /Continuar para confirmar/ }).click()
 await p.waitForSelector('.imp-confirmar-grade')
