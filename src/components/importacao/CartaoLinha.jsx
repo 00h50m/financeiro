@@ -90,11 +90,11 @@ function DivisaoRapida({ l, nomes, modoValor, ultima, aplicar, aoAbrirCompleta }
     )
   }
   return (
-    <div className="imp-rapida" role="group" aria-label="Dividir esta linha">
+    <div className={`imp-rapida ${passo === null ? 'discreta' : ''}`} role="group" aria-label="Dividir esta linha">
       {passo === null && (
         <>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setAviso(''); setPasso('pessoa') }}>👥 Dividir</button>
-          {ultima && ultima.pessoa !== l.pessoa && <button type="button" className="btn btn-ghost btn-sm" onClick={() => tentar(ultima)} title="Aplica de novo a última divisão que você fez">↻ Repetir: {rotuloDivisao(ultima, fmt)}</button>}
+          <button type="button" className="link-btn imp-dividir-discreto" onClick={() => { setAviso(''); setPasso('pessoa') }}>dividir</button>
+          {ultima && ultima.pessoa !== l.pessoa && <button type="button" className="link-btn imp-dividir-discreto" onClick={() => tentar(ultima)} title="Aplica de novo a última divisão que você fez">↻ repetir: {rotuloDivisao(ultima, fmt)}</button>}
         </>
       )}
       {passo === 'pessoa' && (
@@ -156,6 +156,10 @@ export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesF
         <span className="cad-sub">{catMostrada.c ? `${catMostrada.c}${catMostrada.s ? ` › ${catMostrada.s}` : ''}` : 'sem categoria'}{emAndamento ? ` · parcela ${l.parcela_atual}/${l.parcela_total}` : Number(l.parcela_total) > 1 ? ` · 1/${l.parcela_total}` : ''}{l.natureza === 'credito' ? ' · estorno/crédito' : l.natureza === 'encargo' ? ' · encargo' : ''}{l.repetidaNoArquivo ? ' · repetida no arquivo' : ''}</span>
         <span className="imp-selos">{recorrente && <span className="badge badge-blue" title="Aparece todo mês: pode virar conta fixa">recorrente</span>}{pessoaMostrada && <span className={`badge badge-${corPessoa(pessoas, pessoaMostrada)}`} title="Pessoa do lançamento">{pessoaMostrada}</span>}<span className={`badge ${cor}`}>{texto}</span></span>
       </div>
+
+      {l.grupo === 'nova' && !aberto && (
+        <div className="imp-rapida discreta"><button type="button" className="link-btn imp-dividir-discreto" onClick={() => setAberto(true)}>✎ editar dados</button></div>
+      )}
 
       {l.grupo === 'nova' && divisoesOk && l.incluir !== false && (
         <DivisaoRapida l={l} nomes={nomesDivisao} modoValor={modoValor} ultima={acoes.ultimaDivisao} aplicar={(d) => atualizarLinha(l._id, { dividirCom: d })} aoAbrirCompleta={() => setAberto(true)} />
@@ -251,8 +255,8 @@ export default function CartaoLinha({ l, aberto: abertoInicial, valorLinha, mesF
           {(l.grupo === 'nova' || motivo === 'dados_incompletos' || motivo === 'parcelamento_sem_registro') && (
             <div className="imp-campos">
               {l.grupo === 'nova' && <label className="imp-importar"><input type="checkbox" checked={l.incluir !== false} onChange={(e) => atualizarLinha(l._id, { incluir: e.target.checked, incluirManual: true })} /> Importar esta linha</label>}
-              {l.grupo === 'nova' && divisoesOk && l.incluir !== false && <DividirLinha l={l} nomes={nomesDivisao} modoValor={modoValor} atualizarLinha={atualizarLinha} />}
-              <details className="imp-editar" open={motivo === 'dados_incompletos'}>
+              {l.grupo === 'nova' && divisoesOk && l.incluir !== false && l.dividirCom && <DividirLinha l={l} nomes={nomesDivisao} modoValor={modoValor} atualizarLinha={atualizarLinha} />}
+              <details className="imp-editar" open={motivo === 'dados_incompletos' || l.grupo === 'nova'}>
                 <summary>Editar dados da compra</summary>
                 <div className="imp-grade-campos">
                 <label>Nome (o que é) <span className="cad-sub">opcional</span><input value={l.identificacao} onChange={(e) => atualizarLinha(l._id, { identificacao: e.target.value, identificacaoSugerida: false })} placeholder={l.descricao} /></label>

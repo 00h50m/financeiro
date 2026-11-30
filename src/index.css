@@ -1485,6 +1485,8 @@ input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner
 .imp-sel-check { display: flex; align-items: center; justify-content: center; min-width: var(--alvo-toque); min-height: var(--alvo-toque); cursor: pointer; } .imp-sel-check input { width: 20px; height: 20px; }
 .imp-rapida { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 2px 14px 10px 70px; }
 .imp-rapida .btn { min-height: 34px; } .imp-rapida .link-btn { min-height: 34px; padding: 0 6px; }
+.imp-rapida.discreta { padding-top: 0; padding-bottom: 6px; gap: 4px 12px; }
+.imp-dividir-discreto { font-size: 12px; color: var(--text2); opacity: .75; min-height: 28px; } .imp-dividir-discreto:hover { opacity: 1; }
 .imp-rapida-chip { font-size: 13px; padding: 4px 10px; background: var(--cor-ok-bg); border: 1px solid var(--cor-ok-borda); border-radius: var(--raio-pilula); }
 .imp-rapida-pergunta { font-size: 13px; color: var(--text2); } .imp-rapida-aviso { font-size: 12px; color: var(--cor-aviso); flex-basis: 100%; }
 @media (max-width: 560px) { .imp-rapida { padding-left: 14px; } }
