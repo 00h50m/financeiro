@@ -72,7 +72,7 @@ export function montarPlano({ analise, mesFatura, cartoes, faturaMesOk, modoValo
 
   const previa = {
     gravar: {
-      criar: { qtd: compras.length, valor: r2(selecionadas.reduce((t, l) => t + v(l), 0)), itens: selecionadas.map((l) => ({ id: l._id, nome: l.identificacao?.trim() || l.descricao, data: l.data, valor: v(l), categoria: l.categoria })) },
+      criar: { qtd: compras.length, valor: r2(selecionadas.reduce((t, l) => t + v(l), 0)), itens: selecionadas.map((l) => ({ id: l._id, nome: l.identificacao?.trim() || l.descricao, data: l.data, valor: v(l), categoria: l.categoria, subcategoria: l.subcategoria || '' })) },
       atualizar, mover, parcelamentos, vinculadas: vinculadas.length,
     },
     emAberto: { revisao: abertas.length, adiadas: abertas.filter((l) => l.adiada).length, divergenciasApp: analise.grupos.divergenciasApp.length, deixadasDeFora: deixadas.length },
