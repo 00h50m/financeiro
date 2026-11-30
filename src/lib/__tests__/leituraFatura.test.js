@@ -10,10 +10,12 @@ describe('coluna opcional "nome" na importação', () => {
     expect(base[0].identificacao).toBe('Panela Elétrica Midea 6L')
     expect(base[0].identificacaoSugerida).toBe(false)
     expect(base[0].descricao).toBe('Amazon BR')
+    expect(base[0].ajusteNome).toBe(true)
   })
   it('sem a coluna, continua funcionando como antes', () => {
     const { base } = prepararLinhas([reg()], ctx)
     expect(base[0].descricao).toBe('Amazon BR')
     expect(base[0].descricaoOriginal).toBe('Amazon BR')
+    expect(base[0].ajusteNome).toBeUndefined()
   })
 })
