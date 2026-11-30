@@ -363,6 +363,40 @@ function ListaAberta({ titulo, itens, total }) {
 }
 
 // ============ 4. Confirmar ============
+// Compras novas que serão gravadas: dá para trocar a categoria aqui mesmo, sem voltar para a revisão.
+function ItensACriar({ itens, a }) {
+  const [todas, setTodas] = useState(false)
+  const [editando, setEditando] = useState(null)
+  const visiveis = todas ? itens : itens.slice(0, 6)
+  return (
+    <>
+      <ul className="imp-lista imp-lista-editavel">
+        {visiveis.map((i) => {
+          const subs = a.categorias.find((c) => c.nome === i.categoria)?.subcategorias || []
+          const aberto = editando === i.id
+          return (
+            <li key={i.id}>
+              <span>{i.nome}</span>
+              <button type="button" className="imp-cat-btn" aria-expanded={aberto} aria-label={`Categoria de ${i.nome}: ${i.categoria || 'sem categoria'}. Trocar`} onClick={() => setEditando(aberto ? null : i.id)}>
+                {i.categoria ? `${i.categoria}${i.subcategoria ? ` › ${i.subcategoria}` : ''}` : 'sem categoria'} ✎
+              </button>
+              <span className="mono">{fmt(i.valor)}</span>
+              {aberto && (
+                <div className="imp-cat-edicao">
+                  <label>Categoria<select value={i.categoria || ''} onChange={(e) => a.mudarCategoria(i.id, e.target.value)}><option value="">Selecione…</option>{a.categorias.map((c) => <option key={c.id}>{c.nome}</option>)}</select></label>
+                  <label>Subcategoria<select value={i.subcategoria || ''} disabled={!i.categoria} onChange={(e) => a.atualizarLinha(i.id, { subcategoria: e.target.value, sugerida: false })}><option value="">{subs.length ? 'Escolha…' : '—'}</option>{subs.map((sb) => <option key={sb}>{sb}</option>)}</select></label>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditando(null)}>Pronto</button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {itens.length > 6 && <button type="button" className="link-btn" onClick={() => setTodas((v) => !v)}>{todas ? 'Mostrar só as 6 primeiras' : `Ver todas as ${itens.length} compras`}</button>}
+    </>
+  )
+}
+
 export function EtapaConfirmar({ a }) {
   const { plano, analise } = a
   if (!plano || !analise) return null
@@ -387,7 +421,7 @@ export function EtapaConfirmar({ a }) {
           {!previa.temAlgoParaGravar && !(a.ajustesCompras?.length > 0) && <p className="cad-sub">{a.conciliando ? 'Nada a gravar: ao confirmar, só o estado da conciliação é atualizado.' : 'Nada a gravar com as decisões atuais. Suas decisões ficam salvas como rascunho.'}</p>}
           {gravar.criar.qtd > 0 && (
             <div><b>{gravar.criar.qtd} nova{gravar.criar.qtd === 1 ? '' : 's'} compra{gravar.criar.qtd === 1 ? '' : 's'}</b> · {fmt(gravar.criar.valor)}
-              <ul className="imp-lista">{gravar.criar.itens.slice(0, 6).map((i) => <li key={i.id}>{i.nome} <span className="cad-sub">· {i.categoria}</span> <span className="mono">{fmt(i.valor)}</span></li>)}{gravar.criar.itens.length > 6 && <li className="cad-sub">+ {gravar.criar.itens.length - 6} compras</li>}</ul>
+              <ItensACriar itens={gravar.criar.itens} a={a} />
             </div>
           )}
           {gravar.parcelamentos.length > 0 && (
