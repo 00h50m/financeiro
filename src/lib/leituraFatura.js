@@ -9,6 +9,7 @@ import { ehLojaGenerica } from './nomesAmigaveis.js'
 import { analisarLinhas, prepararRegras, sugerirCategoriaLinha, sugerirNomeLinha, resolverCartaoPorNome } from './importacao.js'
 
 export const COLUNAS_ESPERADAS = ['data', 'descricao', 'valor', 'categoria', 'parcela_atual', 'parcela_total', 'cartao', 'observacao']
+// Coluna opcional "nome" (o que é): se vier preenchida no CSV, vira a Identificação da compra; a descrição continua sendo o texto do cartão.
 
 function marcarDuplicatasNoCsv(linhas) {
   const contagem = {}
@@ -85,15 +86,16 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
       }
 
       // nome "de gente" sugerido para Identificação (o texto original da fatura continua em "No cartão")
-      const nomeSug = sugerirNomeLinha(descricao, { compras, aliases, valor: normalizarValor(r.valor) })
+      const nomeCsv = (r.nome || '').trim()
+      const nomeSug = nomeCsv ? null : sugerirNomeLinha(descricao, { compras, aliases, valor: normalizarValor(r.valor) })
 
       return {
         _id: i,
         data: normalizarData(r.data) || (r.data || '').trim(),
         descricao,
         descricaoOriginal: descricaoBruta,
-        identificacao: nomeSug?.nome || '',
-        identificacaoSugerida: !!nomeSug,
+        identificacao: nomeCsv || nomeSug?.nome || '',
+        identificacaoSugerida: !nomeCsv && !!nomeSug,
         valor: normalizarValor(r.valor),
         categoria,
         subcategoria,
