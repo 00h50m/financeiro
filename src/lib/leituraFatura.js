@@ -96,6 +96,8 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
         descricaoOriginal: descricaoBruta,
         identificacao: nomeCsv || nomeSug?.nome || '',
         identificacaoSugerida: !nomeCsv && !!nomeSug,
+        // nome vindo do CSV também vale para compra já lançada no app (parcelas): é aplicado como correção do nome ao confirmar
+        ...(nomeCsv ? { ajusteNome: true } : {}),
         valor: normalizarValor(r.valor),
         categoria,
         subcategoria,
