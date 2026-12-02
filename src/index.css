@@ -1542,3 +1542,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); color-
 .imp-cat-edicao label { display: grid; gap: 4px; font-size: 12px; color: var(--text2); }
 .imp-cat-edicao .btn { grid-column: 1 / -1; justify-self: end; }
 @media (max-width: 520px) { .imp-cat-edicao { grid-template-columns: 1fr; } }
+
+/* Responsivo: caixas de seleção e botões de opção com tamanho decente (antes ficavam com 12–13px) */
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-height: 0; padding: 0; flex-shrink: 0; }
+/* No toque, links de texto e bolinhas pequenas ganham área de toque maior sem mudar o visual (área invisível ao redor) */
+@media (pointer: coarse), (max-width: 768px) {
+  .link-btn:not(.ini-hero-ajustar), .alert a { position: relative; }
+  .link-btn::after, .alert a::after, .ini-ponto-dia::after { content: ''; position: absolute; inset: -9px -6px; }
+}
