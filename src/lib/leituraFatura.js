@@ -112,7 +112,8 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
         parcela_total: parcelaTotal,
         cartaoNome,
         cartao_id: cartao?.id || '',
-        pessoa: cartao?.titular || pessoas[0]?.nome || '',
+        // coluna opcional "pessoa": vale se existir entre as pessoas cadastradas (ex.: Casa, Pet); senão, titular do cartão
+        pessoa: pessoas.find((x) => x.nome.toLowerCase() === (r.pessoa || '').trim().toLowerCase())?.nome || cartao?.titular || pessoas[0]?.nome || '',
         observacao: (r.observacao || '').trim(),
       }
     })
