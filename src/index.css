@@ -1552,3 +1552,5 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
 }
 
 .dv-so-pendentes { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); cursor: pointer; min-height: 38px; }
+
+.dv-dono { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }

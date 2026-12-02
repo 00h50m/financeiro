@@ -69,7 +69,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   ok((await p.getByRole('button', { name: 'Em reais por parcela' }).count()) === 1, `${nome}: compra parcelada ganha "Em reais por parcela"`)
   await p.getByRole('button', { name: 'Em reais por parcela' }).click()
   await p.getByLabel('Valor por parcela (R$)').fill('50')
-  await p.getByRole('button', { name: 'Giovanna', exact: true }).click()
+  await p.locator('.dv-nomes').getByRole('button', { name: 'Giovanna', exact: true }).click()
   const prev = (await p.locator('.alert-blue').last().innerText()).replace(/\s+/g, ' ')
   ok(/R\$\s?300,00 no total/.test(prev) && /6× de R\$\s?50,00/.test(prev) && /6× de R\$\s?150,00/.test(prev), `${nome}: R$ 50 por parcela = R$ 300 no total; a sua parte 6× de R$ 150 (${prev.slice(0, 150)})`)
   await p.getByRole('button', { name: 'Tudo dela (100%)' }).click()

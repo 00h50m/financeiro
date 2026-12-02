@@ -41,6 +41,7 @@ async function abrir(vp) {
     const tabela = url.pathname.replace('/rest/v1/', '')
     if (req.method() === 'GET') return json(DB[tabela] || [])
     if (['fixos_valores', 'fixos', 'rendas', 'orcamentos', 'metas_movimentos', 'divisoes_repasses', 'divisoes'].includes(tabela) && ['POST', 'PATCH'].includes(req.method())) escritas.push([tabela, req.method(), JSON.parse(req.postData() || 'null'), url.search])
+    if (tabela === 'compras' && req.method() === 'PATCH') { const id = (url.search.match(/id=eq\.(\w+)/) || [])[1]; const c = DB.compras.find((x) => x.id === id); if (c) Object.assign(c, JSON.parse(req.postData() || '{}')); escritas.push([tabela, 'PATCH', JSON.parse(req.postData() || 'null'), url.search]); return json([]) }
     if (tabela === 'divisoes' && req.method() === 'POST') { const linhas = [].concat(JSON.parse(req.postData() || '[]')).map((l, i) => ({ id: `dv${DB.divisoes.length + i + 1}`, criado_em: '2026-11-15T12:00:00Z', ...l })); DB.divisoes.push(...linhas); return json(linhas) }
     return json([])
   })
@@ -67,6 +68,24 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   ok((await lista.count()) === 1 && /Padaria|PADARIA/i.test(await lista.first().innerText()), `${nome}: filtrar por "Outro" mostra só a compra lançada como Outro`)
   await p.getByRole('button', { name: 'Limpar', exact: true }).click()
   ok((await lista.count()) === 4 && (await fp.inputValue()) === '', `${nome}: Limpar volta a mostrar as 4 compras`)
+  if (nome === 'celular') {
+    // trocar de quem é a compra, direto no formulário de dividir
+    await fp.selectOption('Outro')
+    await lista.first().click()
+    const dono = p.getByRole('group', { name: 'De quem é a compra' })
+    ok((await dono.getByRole('button', { name: 'Outro', exact: true }).getAttribute('aria-pressed')) === 'true', 'a compra mostra de quem é hoje (Outro)')
+    await dono.getByRole('button', { name: 'Giovanna', exact: true }).click()
+    for (let i = 0; i < 30 && !escritas.some(([t, m]) => t === 'compras' && m === 'PATCH'); i++) await p.waitForTimeout(100)
+    const pe = escritas.find(([t, m]) => t === 'compras' && m === 'PATCH')
+    ok(pe && pe[2].pessoa === 'Giovanna' && /id=eq\.r4/.test(pe[3]), `trocar a pessoa grava na própria compra (${JSON.stringify(pe && pe[2])} ${pe && pe[3]})`)
+    await p.waitForTimeout(400)
+    ok((await dono.getByRole('button', { name: 'Giovanna', exact: true }).getAttribute('aria-pressed')) === 'true', 'a tela passa a mostrar Giovanna como dona')
+    await p.getByRole('button', { name: 'Trocar' }).click()
+    ok((await fp.count()) === 0, 'com todas as compras da mesma pessoa, o filtro de pessoa some (não há o que filtrar)')
+    DB.compras.find((c) => c.id === 'r4').pessoa = 'Outro'
+    escritas.length = 0
+    await p.reload(); await p.waitForSelector('.dv-resultados')
+  }
   await p.getByPlaceholder(/Buscar compra/).fill('roteador')
   ok((await lista.count()) === 1, `${nome}: busca por nome acha o Roteador`)
   await p.getByPlaceholder(/Buscar compra/).fill('320,50')
@@ -85,7 +104,7 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await lista.first().click()
   ok((await p.locator('.dv-escolhida').count()) === 1 && /Roteador/.test(await p.locator('.dv-escolhida').innerText()), `${nome}: ao escolher, mostra a compra escolhida com "Trocar"`)
   ok((await p.getByRole('button', { name: 'Salvar divisão' }).isDisabled()), `${nome}: salvar segue desabilitado sem pessoa e valor`)
-  await p.getByRole('button', { name: 'Giovanna', exact: true }).click()
+  await p.getByRole('button', { name: 'Giovanna', exact: true }).last().click()
   await p.getByRole('button', { name: /Metade \(50%\)/ }).click()
   ok(/R\$\s?74,50/.test(await p.locator('.alert-blue').last().innerText()), `${nome}: "Metade" calcula R$ 74,50 e mostra a sua parte`)
   if (nome === 'celular') {
