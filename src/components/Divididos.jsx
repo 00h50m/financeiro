@@ -1,5 +1,5 @@
 import FaltaPreencher from './ui/FaltaPreencher'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { compilar } from '../lib/filtro'
 import { lerNum } from '../lib/adiamentoPref'
 import { CampoBusca, ResumoFiltro } from './FiltroLista'
@@ -24,12 +24,14 @@ const porPessoa = (lista, pessoaDe) => {
 
 const brData = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
 
-function NovaDivisao({ store, onFeito }) {
+function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
   const { compras, fixos, divisoes, pessoas, cartoes = [], addDivisao, updateCompra } = store
   const [trocandoDono, setTrocandoDono] = useState(false)
   const [tipo, setTipo] = useState('compra')
   const [refId, setRefId] = useState('')
-  const [pessoa, setPessoa] = useState('')
+  const [pessoa, setPessoa] = useState(pessoaInicial)
+  const escolherPessoa = (n) => { setPessoa(n); aoEscolherPessoa?.(nomes.includes(n.trim()) ? n.trim() : '') }
+  useEffect(() => { if (pessoaInicial) setPessoa(pessoaInicial) }, [pessoaInicial])
   const [modo, setModo] = useState('valor')
   const [valor, setValor] = useState('')
   const [obs, setObs] = useState('')
@@ -97,7 +99,29 @@ function NovaDivisao({ store, onFeito }) {
     <div className="card" style={{ padding: 16, marginBottom: 20 }}>
       <div className="section-label" style={{ marginTop: 0 }}>Nova divisão</div>
 
-      <div className="dv-passo"><span className="dv-num">1</span> O que será dividido</div>
+      <div className="dv-passo"><span className="dv-num">1</span> Com quem você divide</div>
+      <div className="dv-nomes">
+        {nomes.map((n) => <button key={n} type="button" className={`btn btn-sm ${pessoa.trim() === n ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={pessoa.trim() === n} onClick={() => escolherPessoa(n)}>{n}</button>)}
+      </div>
+      <div className="form-group">
+        <label htmlFor="dv-pessoa">Nome {nomes.length ? '(ou digite outro)' : ''}</label>
+        <input id="dv-pessoa" list="dv-nomes" value={pessoa} onChange={(e) => escolherPessoa(e.target.value)} placeholder="ex.: Mãe" />
+        <datalist id="dv-nomes">{nomes.map((n) => <option key={n} value={n} />)}</datalist>
+      </div>
+
+      {pessoa.trim() && (() => {
+        const dela = divisoes.filter((d) => d.pessoa.trim().toLowerCase() === pessoa.trim().toLowerCase())
+        if (!dela.length) return <p className="cad-sub dv-ja">Ainda não há divisões com {pessoa.trim()}.</p>
+        return (
+          <div className="dv-ja">
+            <div className="cad-sub"><b>Já dividido com {pessoa.trim()}</b> ({dela.length}):</div>
+            <ul className="dv-ja-lista">{dela.slice(0, 6).map((d) => <li key={d.id}>{descricaoDoItem(store, d)} <span className="mono">{d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}</span></li>)}</ul>
+            {dela.length > 6 && <p className="cad-sub">e mais {dela.length - 6}…</p>}
+          </div>
+        )
+      })()}
+
+      <div className="dv-passo"><span className="dv-num">2</span> O que será dividido</div>
       <Pilulas rotulo="Tipo" valor={tipo} onChange={trocarTipo} opcoes={[['compra', 'Uma compra'], ['fixo', 'Uma conta fixa (ex.: convênio)']]} />
 
       {item && !trocando ? (
@@ -167,16 +191,6 @@ function NovaDivisao({ store, onFeito }) {
           </ul>
         </>
       )}
-
-      <div className="dv-passo"><span className="dv-num">2</span> Quem paga a parte</div>
-      <div className="dv-nomes">
-        {nomes.map((n) => <button key={n} type="button" className={`btn btn-sm ${pessoa.trim() === n ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={pessoa.trim() === n} onClick={() => setPessoa(n)}>{n}</button>)}
-      </div>
-      <div className="form-group">
-        <label htmlFor="dv-pessoa">Nome {nomes.length ? '(ou digite outro)' : ''}</label>
-        <input id="dv-pessoa" list="dv-nomes" value={pessoa} onChange={(e) => setPessoa(e.target.value)} placeholder="ex.: Mãe" />
-        <datalist id="dv-nomes">{nomes.map((n) => <option key={n} value={n} />)}</datalist>
-      </div>
 
       <div className="dv-passo"><span className="dv-num">3</span> Quanto ela paga</div>
       {parcelada && (
@@ -494,7 +508,7 @@ export default function Divididos({ store }) {
         categorias contam só a sua parte; e o que a pessoa te devolve só entra na sua receita quando você marcar como recebido.
       </div>
 
-      <NovaDivisao store={store} />
+      <NovaDivisao store={store} pessoaInicial={pessoaF} aoEscolherPessoa={setPessoaF} />
       {cobrando && <CobrancaDivisao store={store} mes={mes} pessoas={pessoasDiv} inicial={pessoaF} aoFechar={() => setCobrando(false)} />}
       {telefoneDe && <TelefonePessoa store={store} nome={telefoneDe} aoFechar={() => setTelefoneDe(null)} />}
       {editando && <EditarDivisao store={store} divisao={editando} nomes={[...new Set([...pessoasDiv, ...(store.pessoas || []).map((p) => p.nome)])]} aoFechar={() => setEditando(null)} />}
