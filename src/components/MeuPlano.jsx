@@ -190,7 +190,7 @@ export default function MeuPlano({ store }) {
       <form className="card" style={{ padding: 14 }} onSubmit={perguntar}>
         <div className="form-group" style={{ marginBottom: 6 }}><label>Pergunte antes de gastar</label>
           <div style={{ display: 'flex', gap: 6 }}>
-            <input value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Posso gastar R$ 150 no mercado hoje?" maxLength={300} />
+            <input value={pergunta} onChange={(e) => setPergunta(e.target.value)} placeholder="Posso gastar R$ 150 hoje?" maxLength={300} />
             <button className="btn btn-primary" type="submit" disabled={perguntando || !pergunta.trim()}>{perguntando ? '…' : 'Perguntar'}</button>
           </div>
         </div>
