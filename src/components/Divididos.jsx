@@ -28,6 +28,8 @@ function NovaDivisao({ store, onFeito }) {
   const [busca, setBusca] = useState('')
   const [cartaoF, setCartaoF] = useState('')
   const [mesF, setMesF] = useState('')
+  const [pessoaF, setPessoaF] = useState('')
+  const [soPendentes, setSoPendentes] = useState(false)
   const [escopo, setEscopo] = useState('todas') // 'todas' | 'algumas' (compra parcelada: quais parcelas ela paga)
   const [parcDe, setParcDe] = useState('1')
   const [parcAte, setParcAte] = useState('')
@@ -38,14 +40,15 @@ function NovaDivisao({ store, onFeito }) {
   // tudo que dá para dividir, já com o texto de busca; o limite de 300 acabou: a busca e os filtros acham qualquer compra
   // compra no cartão vale pelo mês da FATURA (é como se olha o cartão); sem cartão, pelo mês da data
   const todos = tipo === 'compra'
-    ? compras.map((c) => ({ id: c.id, titulo: tituloCompra(c), valor: Number(c.valor_total), parcelas: Number(c.parcelas) || 1, data: c.data_compra, cartaoId: c.cartao_id || '', mes: cartaoDe(c) ? mesDaFatura(c, cartaoDe(c)) : String(c.data_compra || '').slice(0, 7), extra: [c.categoria, c.pessoa, cartaoDe(c) ? `${nomeCartao(c.cartao_id)} · fatura ${mesLabel(mesDaFatura(c, cartaoDe(c)))}` : nomeCartao(c.cartao_id)].filter(Boolean).join(' · '), texto: [c.descricao, c.identificacao, c.categoria, c.subcategoria, c.pessoa, c.obs, nomeCartao(c.cartao_id)].filter(Boolean).join(' '), base: Number(c.valor_total) }))
-    : fixos.filter((f) => f.ativo).map((f) => ({ id: f.id, titulo: f.nome, valor: Number(f.valor), parcelas: 1, data: null, cartaoId: f.cartao_id || '', mes: '', extra: [f.categoria, f.cartao_id ? nomeCartao(f.cartao_id) : ''].filter(Boolean).join(' · '), texto: [f.nome, f.categoria, f.subcategoria, nomeCartao(f.cartao_id)].filter(Boolean).join(' '), base: Number(f.valor) }))
+    ? compras.map((c) => ({ id: c.id, titulo: tituloCompra(c), valor: Number(c.valor_total), parcelas: Number(c.parcelas) || 1, data: c.data_compra, cartaoId: c.cartao_id || '', mes: cartaoDe(c) ? mesDaFatura(c, cartaoDe(c)) : String(c.data_compra || '').slice(0, 7), extra: [c.categoria, c.pessoa, cartaoDe(c) ? `${nomeCartao(c.cartao_id)} · fatura ${mesLabel(mesDaFatura(c, cartaoDe(c)))}` : nomeCartao(c.cartao_id)].filter(Boolean).join(' · '), texto: [c.descricao, c.identificacao, c.categoria, c.subcategoria, c.pessoa, c.obs, nomeCartao(c.cartao_id)].filter(Boolean).join(' '), base: Number(c.valor_total), pessoa: c.pessoa || '' }))
+    : fixos.filter((f) => f.ativo).map((f) => ({ id: f.id, titulo: f.nome, valor: Number(f.valor), parcelas: 1, data: null, cartaoId: f.cartao_id || '', mes: '', extra: [f.categoria, f.cartao_id ? nomeCartao(f.cartao_id) : ''].filter(Boolean).join(' · '), texto: [f.nome, f.categoria, f.subcategoria, nomeCartao(f.cartao_id)].filter(Boolean).join(' '), base: Number(f.valor), pessoa: f.pessoa || '' }))
   const { combina } = compilar(busca)
   const filtrados = todos
-    .filter((i) => (!cartaoF || (cartaoF === '_sem' ? !i.cartaoId : i.cartaoId === cartaoF)) && (!mesF || i.mes === mesF) && combina({ texto: i.texto, valor: [i.valor], data: i.data }))
+    .filter((i) => (!cartaoF || (cartaoF === '_sem' ? !i.cartaoId : i.cartaoId === cartaoF)) && (!mesF || i.mes === mesF) && (!pessoaF || i.pessoa === pessoaF) && (!soPendentes || !divisoes.some((d) => d.tipo === tipo && d.ref_id === i.id)) && combina({ texto: i.texto, valor: [i.valor], data: i.data }))
     .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || a.titulo.localeCompare(b.titulo))
   const mesesDisponiveis = [...new Set(todos.map((i) => i.mes).filter(Boolean))].sort().reverse()
-  const filtroLigado = !!(busca.trim() || cartaoF || mesF)
+  const pessoasDaLista = [...new Set(todos.map((i) => i.pessoa).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const filtroLigado = !!(busca.trim() || cartaoF || mesF || pessoaF || soPendentes)
   const dividido = (id) => divisoes.filter((d) => d.tipo === tipo && d.ref_id === id)
 
   const item = todos.find((i) => i.id === refId)
@@ -75,7 +78,7 @@ function NovaDivisao({ store, onFeito }) {
   const valido = item && pessoa.trim() && v > 0 && (modoUso !== 'percentual' || v <= 100) && !excede
 
   function escolher(id) { setRefId(id); setTrocando(false); setValor(''); setEscopo('todas'); setParcDe('1'); setParcAte('') }
-  function trocarTipo(t) { setTipo(t); setRefId(''); setTrocando(true); setBusca(''); setCartaoF(''); setMesF('') }
+  function trocarTipo(t) { setTipo(t); setRefId(''); setTrocando(true); setBusca(''); setCartaoF(''); setMesF(''); setPessoaF(''); setSoPendentes(false) }
   async function salvar() {
     if (!valido) return
     const ok = await addDivisao({ tipo, ref_id: item.id, pessoa: pessoa.trim(), modo: modoGravar, valor: vTotal, ...dadosParcelas, observacao: obs.trim() || null })
@@ -102,6 +105,12 @@ function NovaDivisao({ store, onFeito }) {
         <>
           <div className="dv-filtros">
             <CampoBusca valor={busca} onChange={setBusca} placeholder={tipo === 'compra' ? 'Buscar compra: nome, valor (149), data (01/08)…' : 'Buscar conta fixa…'} largura={360} />
+            {pessoasDaLista.length > 1 && (
+              <select value={pessoaF} onChange={(e) => setPessoaF(e.target.value)} aria-label="Filtrar pela pessoa da compra">
+                <option value="">Todas as pessoas</option>
+                {pessoasDaLista.map((nm) => <option key={nm} value={nm}>{tipo === 'compra' ? 'Lançada como ' : 'De '}{nm} ({todos.filter((i) => i.pessoa === nm).length})</option>)}
+              </select>
+            )}
             {tipo === 'compra' && (
               <>
                 <select value={cartaoF} onChange={(e) => setCartaoF(e.target.value)} aria-label="Filtrar por cartão">
@@ -122,7 +131,10 @@ function NovaDivisao({ store, onFeito }) {
                 <option value="_sem">Pagas à parte</option>
               </select>
             )}
-            {filtroLigado && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setBusca(''); setCartaoF(''); setMesF('') }}>Limpar</button>}
+            {divisoes.some((d) => d.tipo === tipo) && (
+              <label className="dv-so-pendentes"><input type="checkbox" checked={soPendentes} onChange={(e) => setSoPendentes(e.target.checked)} /> Esconder as já divididas</label>
+            )}
+            {filtroLigado && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setBusca(''); setCartaoF(''); setMesF(''); setPessoaF(''); setSoPendentes(false) }}>Limpar</button>}
           </div>
           <div className="cad-sub" role="status">{filtrados.length === 0 ? 'Nada encontrado com esses filtros.' : `${filtrados.length} ${tipo === 'compra' ? (filtrados.length === 1 ? 'compra' : 'compras') : (filtrados.length === 1 ? 'conta fixa' : 'contas fixas')}${filtrados.length > 40 ? ' — mostrando as 40 mais recentes; refine a busca' : ''}`}</div>
           <ul className="dv-resultados" aria-label="Resultados">

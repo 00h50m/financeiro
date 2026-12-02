@@ -1550,3 +1550,5 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
   .link-btn:not(.ini-hero-ajustar), .alert a { position: relative; }
   .link-btn::after, .alert a::after, .ini-ponto-dia::after { content: ''; position: absolute; inset: -9px -6px; }
 }
+
+.dv-so-pendentes { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); cursor: pointer; min-height: 38px; }
