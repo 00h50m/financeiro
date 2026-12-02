@@ -34,5 +34,6 @@ describe('coluna opcional "nome" na importação', () => {
     const c2 = { ...ctx, pessoas: [{ nome: 'Giovanna' }, { nome: 'Casa' }] }
     const { base } = prepararLinhas([reg({ pessoa: 'casa' })], c2)
     expect(base[0].pessoa).toBe('Casa')
+    expect(base[0].pessoaManual).toBe(true)
   })
 })
