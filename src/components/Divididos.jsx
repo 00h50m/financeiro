@@ -494,11 +494,11 @@ export default function Divididos({ store }) {
     await marcarRepasse(i.divisao.id, mes, v)
   }
   // "ela pagou tudo": marca como recebidas, pelo valor esperado, todas as partes pendentes que estão na lista filtrada
-  async function receberTodas() {
-    const total = Math.round(pendentesF.reduce((t, i) => t + i.esperado, 0) * 100) / 100
-    const quem = pessoaF || 'as pessoas da lista'
-    if (!await confirmar({ titulo: 'Marcar como recebido', texto: `Marcar ${pendentesF.length} ${pendentesF.length === 1 ? 'parte' : 'partes'} de ${quem} em ${mesLabel(mes)} como recebidas, pelo valor esperado (${fmt(total)})?\n\nVocê pode desfazer cada uma depois.`, confirmar: 'Marcar como recebido' })) return
-    for (const i of pendentesF) { const ok = await marcarRepasse(i.divisao.id, mes, i.esperado); if (ok === false) break }
+  async function receberTodas(lista = pendentesF, nomePessoa = pessoaF) {
+    const total = Math.round(lista.reduce((t, i) => t + i.esperado, 0) * 100) / 100
+    const quem = nomePessoa || 'as pessoas da lista'
+    if (!await confirmar({ titulo: 'Marcar como recebido', texto: `Marcar ${lista.length} ${lista.length === 1 ? 'parte' : 'partes'} de ${quem} em ${mesLabel(mes)} como recebidas, pelo valor esperado (${fmt(total)})?\n\nO valor é abatido do que ${nomePessoa ? nomePessoa + ' deve' : 'elas devem'}. Você pode desfazer cada uma depois.`, confirmar: 'Marcar como recebido' })) return
+    for (const i of lista) { const ok = await marcarRepasse(i.divisao.id, mes, i.esperado); if (ok === false) break }
   }
 
   return (
@@ -555,15 +555,24 @@ export default function Divididos({ store }) {
         <EstadoVazio titulo="Nada com esses filtros" texto="Tente outra pessoa, outra situação ou limpe a busca." acao="Limpar filtros" aoClicar={() => { setPessoaF(''); setSituacaoF(''); setBuscaL('') }} />
       ) : (
         <div className="card">
-          {pendentesF.length > 1 && (
+          {pendentesF.length > 1 && !pessoaF && pessoasDiv.length > 1 && (
             <div className="dv-lote">
               <span className="cad-sub">{pendentesF.length} partes a receber{pessoaF ? ` de ${pessoaF}` : ''}</span>
               <button type="button" className="btn btn-primary btn-sm" onClick={receberTodas}>{pessoaF ? `${pessoaF} pagou tudo` : 'Marcar todas como recebidas'}</button>
             </div>
           )}
           {porPessoa(itensF, (i) => i.pessoa).map(([nome, itens]) => (
-            <section key={nome} className="dv-secao" aria-label={`Partes de ${nome}`}>
-              <div className="dv-secao-titulo"><b>{nome}</b><span className="mono">{fmt(itens.filter((i) => !i.recebido).reduce((t, i) => t + i.esperado, 0))} a receber</span></div>
+            <details key={nome} className="dv-secao" open aria-label={`Partes de ${nome}`}>
+              <summary className="dv-secao-titulo">
+                <b>{nome}</b>
+                <span className="dv-secao-nums"><span className="mono">{fmt(itens.filter((i) => !i.recebido).reduce((t, i) => t + i.esperado, 0))}</span> neste mês · deve <b className="mono">{fmt(deve[nome] || 0)}</b> no total</span>
+              </summary>
+              {itens.some((i) => !i.recebido) && (
+                <div className="dv-lote">
+                  <span className="cad-sub">{itens.filter((i) => !i.recebido).length} {itens.filter((i) => !i.recebido).length === 1 ? 'parte' : 'partes'} a receber de {nome}</span>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => receberTodas(itens.filter((i) => !i.recebido), nome)}>{nome} pagou tudo</button>
+                </div>
+              )}
               <Lista rotulo={`Partes a receber de ${nome} em ${mesLabel(mes)}`}>
                 {itens.map((i) => (
               <ItemLista key={i.divisao.id} titulo={i.descricao} valor={fmt(i.recebido ? i.valorRecebido : i.esperado)} tomValor={i.recebido ? 'ok' : undefined}
@@ -574,7 +583,7 @@ export default function Divididos({ store }) {
                   : <><button className="btn btn-primary btn-sm" onClick={() => receber(i)}>Recebi<span className="so-leitor"> de {i.pessoa}</span></button><button className="btn btn-ghost btn-sm" onClick={() => setEditando(i.divisao)}>Editar<span className="so-leitor"> divisão de {i.pessoa}</span></button></>} />
             ))}
               </Lista>
-            </section>
+            </details>
           ))}
         </div>
       )}
@@ -587,8 +596,8 @@ export default function Divididos({ store }) {
       ) : (
         <div className="card">
           {porPessoa(divisoesF, (d) => d.pessoa).map(([nome, ds]) => (
-            <section key={nome} className="dv-secao" aria-label={`Divisões de ${nome}`}>
-              <div className="dv-secao-titulo"><b>{nome}</b><span className="cad-sub">{ds.length} {ds.length === 1 ? 'divisão' : 'divisões'}</span></div>
+            <details key={nome} className="dv-secao" open aria-label={`Divisões de ${nome}`}>
+              <summary className="dv-secao-titulo"><b>{nome}</b><span className="cad-sub">{ds.length} {ds.length === 1 ? 'divisão' : 'divisões'}</span></summary>
               <Lista rotulo={`Divisões cadastradas com ${nome}`}>
                 {ds.map((d) => (
               <ItemLista key={d.id} titulo={descricaoDoItem(store, d)} selos={<Selo tom="neutro">{d.tipo === 'fixo' ? 'conta fixa' : 'compra'}</Selo>}
@@ -597,7 +606,7 @@ export default function Divididos({ store }) {
                 acoes={<><button className="btn btn-ghost btn-sm" onClick={() => setEditando(d)}>Editar<span className="so-leitor"> divisão com {d.pessoa}</span></button><button className="btn btn-danger fx-remover" onClick={async () => { if (await confirmar(`Apagar a divisão com ${d.pessoa}? Os valores já recebidos dela também somem.`)) delDivisao(d) }} aria-label={`Apagar divisão com ${d.pessoa}`}>Apagar</button></>} />
             ))}
               </Lista>
-            </section>
+            </details>
           ))}
         </div>
       )}
