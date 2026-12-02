@@ -41,6 +41,7 @@ async function abrir(vp) {
     const tabela = url.pathname.replace('/rest/v1/', '')
     if (req.method() === 'GET') return json(DB[tabela] || [])
     if (['fixos_valores', 'fixos', 'rendas', 'orcamentos', 'metas_movimentos', 'divisoes_repasses', 'divisoes'].includes(tabela) && ['POST', 'PATCH'].includes(req.method())) escritas.push([tabela, req.method(), JSON.parse(req.postData() || 'null'), url.search])
+    if (tabela === 'divisoes' && req.method() === 'POST') { const linhas = [].concat(JSON.parse(req.postData() || '[]')).map((l, i) => ({ id: `dv${DB.divisoes.length + i + 1}`, criado_em: '2026-11-15T12:00:00Z', ...l })); DB.divisoes.push(...linhas); return json(linhas) }
     return json([])
   })
   await ctx.addInitScript((s) => { localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s)) }, sessao)
@@ -48,7 +49,7 @@ async function abrir(vp) {
 }
 const erros = []
 const cp = (id, data, descricao, valor, cartao, extra) => ({ id, data_compra: data, descricao, categoria: 'Casa', subcategoria: 'Outros', pessoa: 'Giovanna', cartao_id: cartao, valor_total: valor, parcelas: 1, origem: 'manual', pago: false, fatura_mes: null, ...extra })
-DB.compras = [cp('r1', '2026-08-01', 'ROTEADOR', 149, 'c1', { identificacao: 'Roteador' }), cp('r2', '2026-10-05', 'MERCADO', 320.5, 'c2'), cp('r3', '2026-10-12', 'FARMACIA', 89.9, 'c1'), cp('r4', '2026-11-02', 'PADARIA', 25, null)]
+DB.compras = [cp('r1', '2026-08-01', 'ROTEADOR', 149, 'c1', { identificacao: 'Roteador' }), cp('r2', '2026-10-05', 'MERCADO', 320.5, 'c2'), cp('r3', '2026-10-12', 'FARMACIA', 89.9, 'c1'), cp('r4', '2026-11-02', 'PADARIA', 25, null, { pessoa: 'Outro' })]
 DB.divisoes = []
 for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]]) {
   escritas.length = 0
@@ -59,6 +60,13 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
   await p.waitForSelector('.dv-resultados')
   const lista = p.locator('.dv-res')
   ok((await lista.count()) === 4, `${nome}: lista as 4 compras, sem precisar abrir um menu`)
+  // filtro pela pessoa da compra (ex.: as lançadas como "Outro")
+  const fp = p.getByLabel('Filtrar pela pessoa da compra')
+  ok((await fp.locator('option').allInnerTexts()).join('|').includes('Lançada como Outro (1)') && (await fp.locator('option').allInnerTexts()).join('|').includes('Lançada como Giovanna (3)'), `${nome}: o filtro de pessoa lista Giovanna (3) e Outro (1) com a quantidade`)
+  await fp.selectOption('Outro')
+  ok((await lista.count()) === 1 && /Padaria|PADARIA/i.test(await lista.first().innerText()), `${nome}: filtrar por "Outro" mostra só a compra lançada como Outro`)
+  await p.getByRole('button', { name: 'Limpar', exact: true }).click()
+  ok((await lista.count()) === 4 && (await fp.inputValue()) === '', `${nome}: Limpar volta a mostrar as 4 compras`)
   await p.getByPlaceholder(/Buscar compra/).fill('roteador')
   ok((await lista.count()) === 1, `${nome}: busca por nome acha o Roteador`)
   await p.getByPlaceholder(/Buscar compra/).fill('320,50')
@@ -85,6 +93,15 @@ for (const [nome, vp] of [['celular', { width: 390, height: 844 }], ['desktop', 
     for (let i = 0; i < 30 && !escritas.some(([t]) => t === 'divisoes'); i++) await p.waitForTimeout(100)
     const e = escritas.find(([t, m]) => t === 'divisoes' && m === 'POST')
     ok(e && [].concat(e[2])[0].ref_id === 'r1' && [].concat(e[2])[0].modo === 'percentual' && Number([].concat(e[2])[0].valor) === 50 && [].concat(e[2])[0].pessoa === 'Giovanna', `salva a divisão (${JSON.stringify([].concat(e?.[2])[0])?.slice(0, 120)})`)
+  }
+  if (nome === 'celular') {
+    // depois de dividir, dá para esconder as já divididas e seguir com as outras
+    await p.waitForSelector('.dv-resultados')
+    const esconder = p.getByLabel('Esconder as já divididas')
+    ok((await esconder.count()) === 1, 'depois de dividir aparece "Esconder as já divididas"')
+    const antes = await p.locator('.dv-res').count()
+    await esconder.check()
+    ok((await p.locator('.dv-res').count()) === antes - 1 && !/Roteador|ROTEADOR/.test(await p.locator('.dv-resultados').innerText()), 'marcando, a compra já dividida some da lista (' + antes + ' → ' + (antes - 1) + ')')
   }
   ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, `${nome}: sem rolagem horizontal`)
   await ctx.close()
