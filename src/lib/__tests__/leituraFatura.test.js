@@ -18,4 +18,15 @@ describe('coluna opcional "nome" na importação', () => {
     expect(base[0].descricaoOriginal).toBe('Amazon BR')
     expect(base[0].ajusteNome).toBeUndefined()
   })
+
+  it('usa a subcategoria do CSV quando ela existe na categoria', () => {
+    const c2 = { ...ctx, categorias: [{ id: 1, nome: 'Casa', subcategorias: ['Geral', 'Limpeza'] }] }
+    const { base } = prepararLinhas([reg({ subcategoria: 'limpeza' })], c2)
+    expect(base[0].subcategoria).toBe('Limpeza')
+  })
+  it('ignora subcategoria inexistente e cai no padrão', () => {
+    const c2 = { ...ctx, categorias: [{ id: 1, nome: 'Casa', subcategorias: ['Geral', 'Limpeza'] }] }
+    const { base } = prepararLinhas([reg({ subcategoria: 'Nada a ver' })], c2)
+    expect(base[0].subcategoria).toBe('Geral')
+  })
 })
