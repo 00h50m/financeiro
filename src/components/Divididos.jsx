@@ -485,6 +485,10 @@ export default function Divididos({ store }) {
   const recebidoF = somaF((i) => i.valorRecebido || 0)
   const divisoesF = divisoes.filter((d) => (!pessoaF || d.pessoa === pessoaF) && combina({ texto: `${d.pessoa} ${descricaoDoItem(store, d)} ${d.observacao || ''}`, valor: [Number(d.valor)], data: null }))
   const pendentesF = itensF.filter((i) => !i.recebido)
+  // uma linha por divisão cadastrada; se ela tem parte neste mês, vem junto (para marcar como recebida ali mesmo)
+  const linhasF = divisoesF
+    .map((d) => ({ d, item: r.itens.find((i) => i.divisao.id === d.id) || null }))
+    .filter(({ item }) => !situacaoF || (item && (situacaoF === 'receber' ? !item.recebido : item.recebido)))
 
   async function receber(i) {
     const t = await pedir(`Quanto ${i.pessoa} pagou de "${i.descricao}"? (R$)`, String(i.esperado).replace('.', ','))
@@ -548,66 +552,52 @@ export default function Divididos({ store }) {
       </div>
       <ResumoFiltro ativo={filtroLigado} mostrando={itensF.length} total={r.itens.length} onLimpar={() => { setPessoaF(''); setSituacaoF(''); setBuscaL('') }} />
 
-      <div className="section-label">{mesLabel(mes)}</div>
-      {r.itens.length === 0 ? (
-        <EstadoVazio titulo="Nenhuma parte de outras pessoas neste mês" texto="Quando você dividir uma compra ou conta fixa, a parte de cada pessoa aparece aqui." />
-      ) : itensF.length === 0 ? (
+      <div className="section-label">{mesLabel(mes)} · por pessoa</div>
+      {divisoes.length === 0 ? (
+        <EstadoVazio titulo="Nenhuma divisão cadastrada ainda" texto="Use o formulário acima para dividir uma compra ou conta fixa com outra pessoa." />
+      ) : linhasF.length === 0 ? (
         <EstadoVazio titulo="Nada com esses filtros" texto="Tente outra pessoa, outra situação ou limpe a busca." acao="Limpar filtros" aoClicar={() => { setPessoaF(''); setSituacaoF(''); setBuscaL('') }} />
       ) : (
         <div className="card">
-          {pendentesF.length > 1 && !pessoaF && pessoasDiv.length > 1 && (
-            <div className="dv-lote">
-              <span className="cad-sub">{pendentesF.length} partes a receber{pessoaF ? ` de ${pessoaF}` : ''}</span>
-              <button type="button" className="btn btn-primary btn-sm" onClick={receberTodas}>{pessoaF ? `${pessoaF} pagou tudo` : 'Marcar todas como recebidas'}</button>
-            </div>
-          )}
-          {porPessoa(itensF, (i) => i.pessoa).map(([nome, itens]) => (
-            <details key={nome} className="dv-secao" open aria-label={`Partes de ${nome}`}>
-              <summary className="dv-secao-titulo">
-                <b>{nome}</b>
-                <span className="dv-secao-nums"><span className="mono">{fmt(itens.filter((i) => !i.recebido).reduce((t, i) => t + i.esperado, 0))}</span> neste mês · deve <b className="mono">{fmt(deve[nome] || 0)}</b> no total</span>
-              </summary>
-              {itens.some((i) => !i.recebido) && (
-                <div className="dv-lote">
-                  <span className="cad-sub">{itens.filter((i) => !i.recebido).length} {itens.filter((i) => !i.recebido).length === 1 ? 'parte' : 'partes'} a receber de {nome}</span>
-                  <button type="button" className="btn btn-primary btn-sm" onClick={() => receberTodas(itens.filter((i) => !i.recebido), nome)}>{nome} pagou tudo</button>
-                </div>
-              )}
-              <Lista rotulo={`Partes a receber de ${nome} em ${mesLabel(mes)}`}>
-                {itens.map((i) => (
-              <ItemLista key={i.divisao.id} titulo={i.descricao} valor={fmt(i.recebido ? i.valorRecebido : i.esperado)} tomValor={i.recebido ? 'ok' : undefined}
-                selos={<>{i.parcela && <Selo tom="neutro">{`parcela ${i.parcela.num}/${i.parcela.total}`}</Selo>}{i.recebido ? <Selo tom="ok">{`recebido${i.recebidoEm ? ` em ${brData(i.recebidoEm)}` : ''}`}</Selo> : <Selo tom="aviso">a receber</Selo>}</>}
-                meta={i.divisao.observacao ? <span>{i.divisao.observacao}</span> : null}
-                acoes={i.recebido
-                  ? <><button className="btn btn-ghost btn-sm" onClick={() => desmarcarRepasse(i.divisao.id, mes)}>Desfazer<span className="so-leitor"> recebimento de {i.pessoa}</span></button><button className="btn btn-ghost btn-sm" onClick={() => setEditando(i.divisao)}>Editar<span className="so-leitor"> divisão de {i.pessoa}</span></button></>
-                  : <><button className="btn btn-primary btn-sm" onClick={() => receber(i)}>Recebi<span className="so-leitor"> de {i.pessoa}</span></button><button className="btn btn-ghost btn-sm" onClick={() => setEditando(i.divisao)}>Editar<span className="so-leitor"> divisão de {i.pessoa}</span></button></>} />
-            ))}
-              </Lista>
-            </details>
-          ))}
-        </div>
-      )}
-
-      <div className="section-label" style={{ marginTop: 24 }}>Divisões cadastradas{pessoaF ? ` · ${pessoaF}` : ''}</div>
-      {divisoes.length === 0 ? (
-        <EstadoVazio titulo="Nenhuma divisão cadastrada ainda" texto="Use o formulário acima para dividir uma compra ou conta fixa com outra pessoa." />
-      ) : divisoesF.length === 0 ? (
-        <EstadoVazio titulo="Nenhuma divisão com esses filtros" texto="Tente outra pessoa ou limpe a busca." />
-      ) : (
-        <div className="card">
-          {porPessoa(divisoesF, (d) => d.pessoa).map(([nome, ds]) => (
-            <details key={nome} className="dv-secao" open aria-label={`Divisões de ${nome}`}>
-              <summary className="dv-secao-titulo"><b>{nome}</b><span className="cad-sub">{ds.length} {ds.length === 1 ? 'divisão' : 'divisões'}</span></summary>
-              <Lista rotulo={`Divisões cadastradas com ${nome}`}>
-                {ds.map((d) => (
-              <ItemLista key={d.id} titulo={descricaoDoItem(store, d)} selos={<Selo tom="neutro">{d.tipo === 'fixo' ? 'conta fixa' : 'compra'}</Selo>}
-                meta={(() => { const c = d.tipo === 'compra' ? (store.compras || []).find((x) => x.id === d.ref_id) : null; const n = Number(c?.parcelas) || 1; if (n <= 1) return null; const it = parcelasDaDivisao(d, n); const tot = parteDaCompra(c, d, store.cartoes || []); return <span>em {n}×{it.todas ? '' : ` · só as parcelas ${it.de} a ${it.ate}`} · ela paga {fmt(tot / it.qtd)} por parcela (total {fmt(tot)})</span> })()}
-                valor={`${d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}${d.tipo === 'fixo' ? ' /mês' : ''}`}
-                acoes={<><button className="btn btn-ghost btn-sm" onClick={() => setEditando(d)}>Editar<span className="so-leitor"> divisão com {d.pessoa}</span></button><button className="btn btn-danger fx-remover" onClick={async () => { if (await confirmar(`Apagar a divisão com ${d.pessoa}? Os valores já recebidos dela também somem.`)) delDivisao(d) }} aria-label={`Apagar divisão com ${d.pessoa}`}>Apagar</button></>} />
-            ))}
-              </Lista>
-            </details>
-          ))}
+          {porPessoa(linhasF, (x) => x.d.pessoa).map(([nome, linhas]) => {
+            const doMes = linhas.filter((x) => x.item)
+            const pend = doMes.filter((x) => !x.item.recebido)
+            return (
+              <details key={nome} className="dv-secao" open aria-label={`Divisões de ${nome}`}>
+                <summary className="dv-secao-titulo">
+                  <b>{nome}</b>
+                  <span className="dv-secao-nums"><span className="mono">{fmt(pend.reduce((t, x) => t + x.item.esperado, 0))}</span> a receber em {mesLabel(mes)} · deve <b className="mono">{fmt(deve[nome] || 0)}</b> no total</span>
+                </summary>
+                {pend.length > 0 && (
+                  <div className="dv-lote">
+                    <span className="cad-sub">{pend.length} {pend.length === 1 ? 'parte' : 'partes'} a receber de {nome} neste mês</span>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => receberTodas(pend.map((x) => x.item), nome)}>{nome} pagou tudo</button>
+                  </div>
+                )}
+                <Lista rotulo={`Divisões com ${nome}`}>
+                  {linhas.map(({ d, item: i }) => {
+                    const c = d.tipo === 'compra' ? (store.compras || []).find((x) => x.id === d.ref_id) : null
+                    const n = Number(c?.parcelas) || 1
+                    const it = n > 1 ? parcelasDaDivisao(d, n) : null
+                    const regra = `${d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}${d.tipo === 'fixo' ? ' por mês' : ''}${it ? ` · em ${n}×${it.todas ? '' : ` (parcelas ${it.de} a ${it.ate})`}` : ''}`
+                    return (
+                      <ItemLista key={d.id} titulo={descricaoDoItem(store, d)}
+                        selos={<><Selo tom="neutro">{d.tipo === 'fixo' ? 'conta fixa' : 'compra'}</Selo>{i ? (i.recebido ? <Selo tom="ok">{`recebido${i.recebidoEm ? ` em ${brData(i.recebidoEm)}` : ''}`}</Selo> : <Selo tom="aviso">a receber</Selo>) : <Selo tom="neutro">{`sem parte em ${mesLabel(mes)}`}</Selo>}{i?.parcela && <Selo tom="neutro">{`parcela ${i.parcela.num}/${i.parcela.total}`}</Selo>}</>}
+                        valor={i ? fmt(i.recebido ? i.valorRecebido : i.esperado) : null} tomValor={i?.recebido ? 'ok' : undefined}
+                        meta={<span>Regra: {regra}{d.observacao ? ` · ${d.observacao}` : ''}</span>}
+                        acoes={<>
+                          {i && (i.recebido
+                            ? <button className="btn btn-ghost btn-sm" onClick={() => desmarcarRepasse(d.id, mes)}>Desfazer recebimento</button>
+                            : <button className="btn btn-primary btn-sm" onClick={() => receber(i)}>Recebi</button>)}
+                          <button className="btn btn-ghost btn-sm" onClick={() => setEditando(d)}>Editar<span className="so-leitor"> divisão com {d.pessoa}</span></button>
+                          <button className="btn btn-danger fx-remover" onClick={async () => { if (await confirmar(`Apagar a divisão com ${d.pessoa}? Os valores já recebidos dela também somem.`)) delDivisao(d) }} aria-label={`Apagar divisão com ${d.pessoa}`}>Apagar</button>
+                        </>} />
+                    )
+                  })}
+                </Lista>
+              </details>
+            )
+          })}
         </div>
       )}
     </div>
