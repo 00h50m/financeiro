@@ -91,7 +91,8 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
       }
 
       // nome "de gente" sugerido para Identificação (o texto original da fatura continua em "No cartão")
-      const nomeCsv = (r.nome || '').trim()
+      const pessoaCsv = pessoas.find((x) => x.nome.toLowerCase() === (r.pessoa || '').trim().toLowerCase())
+    const nomeCsv = (r.nome || '').trim()
       const nomeSug = nomeCsv ? null : sugerirNomeLinha(descricao, { compras, aliases, valor: normalizarValor(r.valor) })
 
       return {
@@ -112,8 +113,10 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
         parcela_total: parcelaTotal,
         cartaoNome,
         cartao_id: cartao?.id || '',
-        // coluna opcional "pessoa": vale se existir entre as pessoas cadastradas (ex.: Casa, Pet); senão, titular do cartão
-        pessoa: pessoas.find((x) => x.nome.toLowerCase() === (r.pessoa || '').trim().toLowerCase())?.nome || cartao?.titular || pessoas[0]?.nome || '',
+        // coluna opcional "pessoa": vale se existir entre as pessoas cadastradas (ex.: Casa, Pet); senão, titular do cartão.
+        // pessoaManual impede que a escolha do cartão (definirCartao) sobrescreva a pessoa vinda do CSV.
+        pessoa: pessoaCsv?.nome || cartao?.titular || pessoas[0]?.nome || '',
+        ...(pessoaCsv ? { pessoaManual: true } : {}),
         observacao: (r.observacao || '').trim(),
       }
     })
