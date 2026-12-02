@@ -29,4 +29,10 @@ describe('coluna opcional "nome" na importação', () => {
     const { base } = prepararLinhas([reg({ subcategoria: 'Nada a ver' })], c2)
     expect(base[0].subcategoria).toBe('Geral')
   })
+
+  it('usa a pessoa do CSV quando cadastrada', () => {
+    const c2 = { ...ctx, pessoas: [{ nome: 'Giovanna' }, { nome: 'Casa' }] }
+    const { base } = prepararLinhas([reg({ pessoa: 'casa' })], c2)
+    expect(base[0].pessoa).toBe('Casa')
+  })
 })

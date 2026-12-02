@@ -157,11 +157,12 @@ export function useAssistenteImportacao(store, inicial = null) {
   }
   // opcao: 'completo' | 'so_esta' | null (desfaz)
   const escolherParcelamento = (id, opcao) => atualizarLinha(id, { parcelamentoOpcao: opcao || undefined, parcelamentoConfirmado: false })
-  // Troca de categoria: a subcategoria fica em branco para a pessoa escolher (a linha continua em revisão até lá).
-  // Só preenche sozinha quando a categoria tem uma única subcategoria.
+  // Troca de categoria: mantém a subcategoria se ela existir na nova categoria; senão usa a primeira.
+  // Antes ficava em branco e a linha virava "dados incompletos", pulando para a aba Revisão.
   const mudarCategoria = (id, categoria) => {
     const subs = categorias.find((c) => c.nome === categoria)?.subcategorias || []
-    atualizarLinha(id, { categoria, subcategoria: subs.length === 1 ? subs[0] : '', sugerida: false })
+    const atual = linhas.find((l) => l._id === id)?.subcategoria
+    atualizarLinha(id, { categoria, subcategoria: subs.includes(atual) ? atual : (subs[0] || ''), sugerida: false })
   }
 
   // ---- cobranças recorrentes (assinaturas): a linha pode virar conta fixa depois da importação ----
