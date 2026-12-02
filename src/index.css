@@ -1563,3 +1563,10 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
 .dv-ja { margin: 8px 0 14px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); }
 .dv-ja-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .9rem; }
 .dv-ja-lista li { display: flex; justify-content: space-between; gap: 12px; }
+
+.dv-secao > summary { cursor: pointer; list-style: none; }
+.dv-secao > summary::-webkit-details-marker { display: none; }
+.dv-secao > summary::before { content: '▸'; margin-right: 8px; transition: transform .15s; display: inline-block; }
+.dv-secao[open] > summary::before { transform: rotate(90deg); }
+.dv-secao-titulo { flex-wrap: wrap; }
+.dv-secao-nums { font-size: .9rem; opacity: .85; }
