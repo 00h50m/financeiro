@@ -15,6 +15,13 @@ import Indicador from './ui/Indicador'
 import EstadoVazio from './ui/EstadoVazio'
 import { Lista, ItemLista } from './ui/Lista'
 
+// Agrupa por pessoa (ordem alfabética), mantendo a ordem original dentro de cada grupo
+const porPessoa = (lista, pessoaDe) => {
+  const m = new Map()
+  for (const x of lista) { const n = pessoaDe(x) || '—'; if (!m.has(n)) m.set(n, []); m.get(n).push(x) }
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+}
+
 const brData = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
 
 function NovaDivisao({ store, onFeito }) {
@@ -540,16 +547,21 @@ export default function Divididos({ store }) {
               <button type="button" className="btn btn-primary btn-sm" onClick={receberTodas}>{pessoaF ? `${pessoaF} pagou tudo` : 'Marcar todas como recebidas'}</button>
             </div>
           )}
-          <Lista rotulo={`Partes a receber em ${mesLabel(mes)}`}>
-            {itensF.map((i) => (
-              <ItemLista key={i.divisao.id} titulo={`${i.pessoa} · ${i.descricao}`} valor={fmt(i.recebido ? i.valorRecebido : i.esperado)} tomValor={i.recebido ? 'ok' : undefined}
+          {porPessoa(itensF, (i) => i.pessoa).map(([nome, itens]) => (
+            <section key={nome} className="dv-secao" aria-label={`Partes de ${nome}`}>
+              <div className="dv-secao-titulo"><b>{nome}</b><span className="mono">{fmt(itens.filter((i) => !i.recebido).reduce((t, i) => t + i.esperado, 0))} a receber</span></div>
+              <Lista rotulo={`Partes a receber de ${nome} em ${mesLabel(mes)}`}>
+                {itens.map((i) => (
+              <ItemLista key={i.divisao.id} titulo={i.descricao} valor={fmt(i.recebido ? i.valorRecebido : i.esperado)} tomValor={i.recebido ? 'ok' : undefined}
                 selos={<>{i.parcela && <Selo tom="neutro">{`parcela ${i.parcela.num}/${i.parcela.total}`}</Selo>}{i.recebido ? <Selo tom="ok">{`recebido${i.recebidoEm ? ` em ${brData(i.recebidoEm)}` : ''}`}</Selo> : <Selo tom="aviso">a receber</Selo>}</>}
                 meta={i.divisao.observacao ? <span>{i.divisao.observacao}</span> : null}
                 acoes={i.recebido
                   ? <><button className="btn btn-ghost btn-sm" onClick={() => desmarcarRepasse(i.divisao.id, mes)}>Desfazer<span className="so-leitor"> recebimento de {i.pessoa}</span></button><button className="btn btn-ghost btn-sm" onClick={() => setEditando(i.divisao)}>Editar<span className="so-leitor"> divisão de {i.pessoa}</span></button></>
                   : <><button className="btn btn-primary btn-sm" onClick={() => receber(i)}>Recebi<span className="so-leitor"> de {i.pessoa}</span></button><button className="btn btn-ghost btn-sm" onClick={() => setEditando(i.divisao)}>Editar<span className="so-leitor"> divisão de {i.pessoa}</span></button></>} />
             ))}
-          </Lista>
+              </Lista>
+            </section>
+          ))}
         </div>
       )}
 
@@ -560,14 +572,19 @@ export default function Divididos({ store }) {
         <EstadoVazio titulo="Nenhuma divisão com esses filtros" texto="Tente outra pessoa ou limpe a busca." />
       ) : (
         <div className="card">
-          <Lista rotulo="Divisões cadastradas">
-            {divisoesF.map((d) => (
-              <ItemLista key={d.id} titulo={`${d.pessoa} · ${descricaoDoItem(store, d)}`} selos={<Selo tom="neutro">{d.tipo === 'fixo' ? 'conta fixa' : 'compra'}</Selo>}
+          {porPessoa(divisoesF, (d) => d.pessoa).map(([nome, ds]) => (
+            <section key={nome} className="dv-secao" aria-label={`Divisões de ${nome}`}>
+              <div className="dv-secao-titulo"><b>{nome}</b><span className="cad-sub">{ds.length} {ds.length === 1 ? 'divisão' : 'divisões'}</span></div>
+              <Lista rotulo={`Divisões cadastradas com ${nome}`}>
+                {ds.map((d) => (
+              <ItemLista key={d.id} titulo={descricaoDoItem(store, d)} selos={<Selo tom="neutro">{d.tipo === 'fixo' ? 'conta fixa' : 'compra'}</Selo>}
                 meta={(() => { const c = d.tipo === 'compra' ? (store.compras || []).find((x) => x.id === d.ref_id) : null; const n = Number(c?.parcelas) || 1; if (n <= 1) return null; const it = parcelasDaDivisao(d, n); const tot = parteDaCompra(c, d, store.cartoes || []); return <span>em {n}×{it.todas ? '' : ` · só as parcelas ${it.de} a ${it.ate}`} · ela paga {fmt(tot / it.qtd)} por parcela (total {fmt(tot)})</span> })()}
                 valor={`${d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}${d.tipo === 'fixo' ? ' /mês' : ''}`}
                 acoes={<><button className="btn btn-ghost btn-sm" onClick={() => setEditando(d)}>Editar<span className="so-leitor"> divisão com {d.pessoa}</span></button><button className="btn btn-danger fx-remover" onClick={async () => { if (await confirmar(`Apagar a divisão com ${d.pessoa}? Os valores já recebidos dela também somem.`)) delDivisao(d) }} aria-label={`Apagar divisão com ${d.pessoa}`}>Apagar</button></>} />
             ))}
-          </Lista>
+              </Lista>
+            </section>
+          ))}
         </div>
       )}
     </div>
