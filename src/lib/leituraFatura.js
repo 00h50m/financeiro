@@ -73,7 +73,12 @@ export function prepararLinhas(registros, { categorias, cartoes, pessoas, aliase
 
       if (catCsvObj) {
         categoria = nomeCategoriaCsv
-        if (sugestao && sugestao.categoria === categoria && catCsvObj.subcategorias.includes(sugestao.subcategoria)) {
+        // coluna opcional "subcategoria": vale se for uma subcategoria existente da categoria (sem diferenciar maiúsculas)
+        const subCsv = (r.subcategoria || '').trim().toLowerCase()
+        const subCsvOk = subCsv ? catCsvObj.subcategorias.find((x) => x.toLowerCase() === subCsv) : null
+        if (subCsvOk) {
+          subcategoria = subCsvOk
+        } else if (sugestao && sugestao.categoria === categoria && catCsvObj.subcategorias.includes(sugestao.subcategoria)) {
           subcategoria = sugestao.subcategoria
           fonteSugestao = sugestao.fonte
         } else {
