@@ -18,7 +18,8 @@ import { Lista, ItemLista } from './ui/Lista'
 const brData = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
 
 function NovaDivisao({ store, onFeito }) {
-  const { compras, fixos, divisoes, pessoas, cartoes = [], addDivisao } = store
+  const { compras, fixos, divisoes, pessoas, cartoes = [], addDivisao, updateCompra } = store
+  const [trocandoDono, setTrocandoDono] = useState(false)
   const [tipo, setTipo] = useState('compra')
   const [refId, setRefId] = useState('')
   const [pessoa, setPessoa] = useState('')
@@ -98,6 +99,15 @@ function NovaDivisao({ store, onFeito }) {
             <b>{item.titulo}</b> <span className="mono">{fmt(item.base)}{tipo === 'fixo' ? ' por mês' : ''}</span>{parcelada && <span className="cad-sub"> · {nParc}× de {fmt(item.base / nParc)}</span>}
             <div className="cad-sub">{[item.data ? brData(item.data) : '', item.extra].filter(Boolean).join(' · ')}</div>
             {dividido(item.id).length > 0 && <div className="cad-sub">Já dividida: {dividido(item.id).map((d) => `${d.pessoa} ${d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}`).join(' · ')}</div>}
+            {tipo === 'compra' && compraSel && (
+              <div className="dv-dono" role="group" aria-label="De quem é a compra">
+                <span className="cad-sub">De quem é a compra:</span>
+                {[...new Set([...pessoas.map((p) => p.nome), compraSel.pessoa].filter(Boolean))].map((nm) => (
+                  <button key={nm} type="button" className={`btn btn-sm ${compraSel.pessoa === nm ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={compraSel.pessoa === nm} disabled={trocandoDono}
+                    onClick={async () => { if (compraSel.pessoa === nm) return; setTrocandoDono(true); await updateCompra(compraSel.id, { pessoa: nm }); setTrocandoDono(false) }}>{nm}</button>
+                ))}
+              </div>
+            )}
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTrocando(true)}>Trocar</button>
         </div>
