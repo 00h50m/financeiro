@@ -30,6 +30,9 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa, aoF
   const [outraPessoa, setOutraPessoa] = useState(false) // mostra o campo para digitar um nome novo
   const [outroValor, setOutroValor] = useState(false) // mostra reais/porcentagem em vez dos atalhos
   const [salvou, setSalvou] = useState('') // confirmação depois de salvar
+  const [multi, setMulti] = useState(() => new Set()) // várias compras marcadas para dividir com a mesma pessoa
+  const [pctM, setPctM] = useState('50')
+  const [salvandoM, setSalvandoM] = useState(false)
   const [tipo, setTipo] = useState('compra')
   const [refId, setRefId] = useState('')
   const [pessoa, setPessoa] = useState(pessoaInicial)
@@ -91,7 +94,35 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa, aoF
   const valido = item && pessoa.trim() && v > 0 && (modoUso !== 'percentual' || v <= 100) && !excede
 
   function escolher(id) { setRefId(id); setTrocando(false); setValor(''); setEscopo('todas'); setParcDe('1'); setParcAte('') }
-  function trocarTipo(t) { setTipo(t); setRefId(''); setTrocando(true); setBusca(''); setCartaoF(''); setMesF(''); setPessoaF(''); setSoPendentes(false) }
+  function trocarTipo(t) { setMulti(new Set()); setTipo(t); setRefId(''); setTrocando(true); setBusca(''); setCartaoF(''); setMesF(''); setPessoaF(''); setSoPendentes(false) }
+  // modo várias: mesma porcentagem para todas as marcadas; as que já estourariam o valor ficam de fora
+  const marcadas = todos.filter((i) => multi.has(i.id))
+  const pM = lerNum(pctM)
+  const calcM = (it) => {
+    const div = { modo: 'percentual', valor: pM }
+    const c = tipo === 'compra' ? compras.find((x) => x.id === it.id) : null
+    const part = c ? parteDaCompra(c, div, cartoes) : parteTotal(div, it.base)
+    const outras = divisoes.filter((d) => d.tipo === tipo && d.ref_id === it.id)
+    const ja = outras.reduce((t, d) => t + (c ? parteDaCompra(c, d, cartoes) : parteTotal(d, it.base)), 0)
+    const estoura = c
+      ? parcelasDaParte(c, div, cartoes).some((pp, k) => pp.esperado + outras.reduce((t, d) => t + (parcelasDaParte(c, d, cartoes)[k]?.esperado || 0), 0) > pp.valorParcela + 0.005)
+      : ja + part > it.base + 0.005
+    return { part, estoura }
+  }
+  const calculadas = marcadas.map((it) => ({ it, ...calcM(it) }))
+  const aSalvar = calculadas.filter((x) => !x.estoura)
+  const validoM = marcadas.length > 0 && pessoa.trim() && pM > 0 && pM <= 100 && aSalvar.length > 0
+  const alternar = (id) => setMulti((m) => { const n = new Set(m); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  async function salvarVarias() {
+    if (!validoM || salvandoM) return
+    setSalvandoM(true)
+    let feitas = 0
+    for (const x of aSalvar) { const ok = await addDivisao({ tipo, ref_id: x.it.id, pessoa: pessoa.trim(), modo: 'percentual', valor: pM, observacao: obs.trim() || null }); if (ok === false) break; feitas++ }
+    setSalvandoM(false)
+    const fora = calculadas.length - aSalvar.length
+    setSalvou(`✓ ${feitas} ${feitas === 1 ? 'divisão criada' : 'divisões criadas'} com ${pessoa.trim()} (${pM}% de cada).${fora ? ` ${fora} ficou de fora: a soma das partes passaria do valor.` : ''}`)
+    setMulti(new Set()); setObs(''); onFeito?.()
+  }
   async function salvar() {
     if (!valido) return
     const ok = await addDivisao({ tipo, ref_id: item.id, pessoa: pessoa.trim(), modo: modoGravar, valor: vTotal, ...dadosParcelas, observacao: obs.trim() || null })
@@ -189,10 +220,18 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa, aoF
           </div>
           </details>
           <div className="cad-sub" role="status">{filtrados.length === 0 ? 'Nada encontrado com esses filtros.' : `${filtrados.length} ${tipo === 'compra' ? (filtrados.length === 1 ? 'compra' : 'compras') : (filtrados.length === 1 ? 'conta fixa' : 'contas fixas')}${filtrados.length > (filtroLigado ? 40 : 8) ? (filtroLigado ? ' — mostrando as 40 mais recentes; refine a busca' : ' — mostrando as 8 mais recentes; busque pelo nome ou valor') : ''}`}</div>
+          {filtrados.length > 1 && (
+            <div className="dv-marcar">
+              <span className="cad-sub">Marque as caixinhas para dividir várias de uma vez com {pessoa.trim() || 'a mesma pessoa'}.</span>
+              <button type="button" className="link-btn" onClick={() => setMulti(new Set(filtrados.slice(0, filtroLigado ? 40 : 8).map((x) => x.id)))}>marcar todas as listadas</button>
+              {multi.size > 0 && <button type="button" className="link-btn" onClick={() => setMulti(new Set())}>limpar marcação</button>}
+            </div>
+          )}
           <ul className="dv-resultados" aria-label="Resultados">
             {filtrados.slice(0, filtroLigado ? 40 : 8).map((i) => (
-              <li key={i.id}>
-                <button type="button" className={`dv-res${i.id === refId ? ' ativo' : ''}`} onClick={() => escolher(i.id)}>
+              <li key={i.id} className="dv-res-li">
+                <label className="dv-chk" title="Marcar para dividir várias de uma vez"><input type="checkbox" checked={multi.has(i.id)} onChange={() => alternar(i.id)} aria-label={`Marcar ${i.titulo}`} /></label>
+                <button type="button" className={`dv-res${i.id === refId || multi.has(i.id) ? ' ativo' : ''}`} onClick={() => (multi.size ? alternar(i.id) : escolher(i.id))}>
                   <span className="dv-res-nome"><b>{i.titulo}</b><small>{[i.data ? brData(i.data) : '', i.extra].filter(Boolean).join(' · ')}</small></span>
                   <span className="mono">{fmt(i.base)}</span>
                   {dividido(i.id).length > 0 && <Selo tom="info">já dividida</Selo>}
@@ -203,7 +242,19 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa, aoF
         </>
       )}
 
-      {!item ? <p className="cad-sub dv-dica">Escolha a compra acima para definir quanto {pessoa.trim() || 'ela'} paga.</p> : (<>
+      {multi.size > 0 ? (
+        <>
+          <div className="dv-passo"><span className="dv-num">3</span> Quanto <b>{pessoa.trim() || 'ela'}</b> paga de cada uma</div>
+          <p className="cad-sub">{marcadas.length} {marcadas.length === 1 ? 'selecionada' : 'selecionadas'} · total {fmt(marcadas.reduce((t, i) => t + i.base, 0))}. A mesma porcentagem vale para todas.</p>
+          <div className="dv-atalhos dv-atalhos-grandes">
+            {['50', '100'].map((n) => <button key={n} type="button" className={`btn ${pctM === n ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setPctM(n)}>{n === '100' ? 'Tudo dela (100%)' : 'Metade (50%)'}</button>)}
+            <label className="dv-pct-outro">Outra %: <input inputMode="decimal" value={pctM} onChange={(e) => setPctM(e.target.value)} aria-label="Porcentagem" style={{ width: 70 }} /></label>
+          </div>
+          {pM > 0 && <div className="alert alert-blue">{pessoa.trim() || 'A pessoa'} paga {fmt(aSalvar.reduce((t, x) => t + x.part, 0))} no total ({aSalvar.length} {aSalvar.length === 1 ? 'compra' : 'compras'}).{calculadas.length > aSalvar.length ? ` ${calculadas.length - aSalvar.length} ficará de fora: a soma das partes passaria do valor.` : ''}</div>}
+          <button className="btn btn-primary" disabled={!validoM || salvandoM} onClick={salvarVarias}>{salvandoM ? 'Salvando…' : `Dividir ${aSalvar.length} ${aSalvar.length === 1 ? 'compra' : 'compras'} com ${pessoa.trim() || '…'}`}</button>
+          {!pessoa.trim() && <span className="cad-sub" style={{ marginLeft: 10 }}>Diga com quem você divide.</span>}
+        </>
+      ) : !item ? <p className="cad-sub dv-dica">Escolha a compra acima para definir quanto {pessoa.trim() || 'ela'} paga.</p> : (<>
       <div className="dv-passo"><span className="dv-num">3</span> Quanto <b>{pessoa.trim() || 'ela'}</b> paga</div>
       {parcelada && (
         <div className="dv-parcelas">

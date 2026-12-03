@@ -1579,3 +1579,10 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
 .dv-filtros-det, .dv-obs-det { margin: 8px 0; }
 .dv-filtros-det > summary, .dv-obs-det > summary, .dv-ja > summary { cursor: pointer; }
 .dv-dica { margin: 14px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); }
+
+.dv-res-li { display: flex; align-items: stretch; }
+.dv-chk { display: flex; align-items: center; padding: 0 10px; cursor: pointer; }
+.dv-chk input { width: 18px; height: 18px; }
+.dv-marcar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0; }
+.dv-pct-outro { display: inline-flex; align-items: center; gap: 6px; }
+.dv-res-li .dv-res { flex: 1; min-width: 0; }
