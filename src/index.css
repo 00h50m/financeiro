@@ -1570,3 +1570,12 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
 .dv-secao[open] > summary::before { transform: rotate(90deg); }
 .dv-secao-titulo { flex-wrap: wrap; }
 .dv-secao-nums { font-size: .9rem; opacity: .85; }
+
+/* Divididos: lançamento enxuto */
+.dv-topo-form { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dv-nova-btn { margin-bottom: 16px; min-height: var(--alvo-toque); }
+.dv-atalhos-grandes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.dv-atalhos-grandes .btn { min-height: var(--alvo-toque); }
+.dv-filtros-det, .dv-obs-det { margin: 8px 0; }
+.dv-filtros-det > summary, .dv-obs-det > summary, .dv-ja > summary { cursor: pointer; }
+.dv-dica { margin: 14px 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); }

@@ -24,9 +24,12 @@ const porPessoa = (lista, pessoaDe) => {
 
 const brData = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
 
-function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
+function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa, aoFechar }) {
   const { compras, fixos, divisoes, pessoas, cartoes = [], addDivisao, updateCompra } = store
   const [trocandoDono, setTrocandoDono] = useState(false)
+  const [outraPessoa, setOutraPessoa] = useState(false) // mostra o campo para digitar um nome novo
+  const [outroValor, setOutroValor] = useState(false) // mostra reais/porcentagem em vez dos atalhos
+  const [salvou, setSalvou] = useState('') // confirmação depois de salvar
   const [tipo, setTipo] = useState('compra')
   const [refId, setRefId] = useState('')
   const [pessoa, setPessoa] = useState(pessoaInicial)
@@ -92,32 +95,37 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
   async function salvar() {
     if (!valido) return
     const ok = await addDivisao({ tipo, ref_id: item.id, pessoa: pessoa.trim(), modo: modoGravar, valor: vTotal, ...dadosParcelas, observacao: obs.trim() || null })
-    if (ok) { setRefId(''); setTrocando(true); setValor(''); setObs(''); onFeito?.() }
+    if (ok) { setSalvou(`✓ Dividido com ${pessoa.trim()}: ${fmt(parte)}${tipo === 'fixo' ? ' por mês' : ''} de “${item.titulo}”. Pode dividir outra com ${pessoa.trim()} ou concluir.`); setRefId(''); setTrocando(true); setValor(''); setObs(''); setOutroValor(false); setBusca(''); onFeito?.() }
   }
 
   return (
     <div className="card" style={{ padding: 16, marginBottom: 20 }}>
-      <div className="section-label" style={{ marginTop: 0 }}>Nova divisão</div>
+      <div className="dv-topo-form">
+        <div className="section-label" style={{ margin: 0 }}>Nova divisão</div>
+        {aoFechar && <button type="button" className="btn btn-ghost btn-sm" onClick={aoFechar}>{salvou ? 'Concluir' : 'Fechar'}</button>}
+      </div>
+      {salvou && <div className="alert alert-green" role="status">{salvou}</div>}
 
       <div className="dv-passo"><span className="dv-num">1</span> Com quem você divide</div>
       <div className="dv-nomes">
-        {nomes.map((n) => <button key={n} type="button" className={`btn btn-sm ${pessoa.trim() === n ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={pessoa.trim() === n} onClick={() => escolherPessoa(n)}>{n}</button>)}
+        {nomes.map((n) => <button key={n} type="button" className={`btn btn-sm ${pessoa.trim() === n ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={pessoa.trim() === n} onClick={() => { setOutraPessoa(false); setSalvou(''); escolherPessoa(n) }}>{n}</button>)}
+        <button type="button" className={`btn btn-sm ${outraPessoa || !nomes.length ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={outraPessoa} onClick={() => { setOutraPessoa(true); escolherPessoa('') }}>+ Outra pessoa</button>
       </div>
-      <div className="form-group">
-        <label htmlFor="dv-pessoa">Nome {nomes.length ? '(ou digite outro)' : ''}</label>
-        <input id="dv-pessoa" list="dv-nomes" value={pessoa} onChange={(e) => escolherPessoa(e.target.value)} placeholder="ex.: Mãe" />
-        <datalist id="dv-nomes">{nomes.map((n) => <option key={n} value={n} />)}</datalist>
-      </div>
+      {(outraPessoa || !nomes.length) && (
+        <div className="form-group">
+          <label htmlFor="dv-pessoa">Nome da pessoa</label>
+          <input id="dv-pessoa" value={pessoa} onChange={(e) => escolherPessoa(e.target.value)} placeholder="ex.: Mãe" autoFocus />
+        </div>
+      )}
 
       {pessoa.trim() && (() => {
         const dela = divisoes.filter((d) => d.pessoa.trim().toLowerCase() === pessoa.trim().toLowerCase())
-        if (!dela.length) return <p className="cad-sub dv-ja">Ainda não há divisões com {pessoa.trim()}.</p>
+        if (!dela.length) return null
         return (
-          <div className="dv-ja">
-            <div className="cad-sub"><b>Já dividido com {pessoa.trim()}</b> ({dela.length}):</div>
-            <ul className="dv-ja-lista">{dela.slice(0, 6).map((d) => <li key={d.id}>{descricaoDoItem(store, d)} <span className="mono">{d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}</span></li>)}</ul>
-            {dela.length > 6 && <p className="cad-sub">e mais {dela.length - 6}…</p>}
-          </div>
+          <details className="dv-ja">
+            <summary className="cad-sub">Já dividido com <b>{pessoa.trim()}</b>: {dela.length} {dela.length === 1 ? 'item' : 'itens'} (ver)</summary>
+            <ul className="dv-ja-lista">{dela.map((d) => <li key={d.id}>{descricaoDoItem(store, d)} <span className="mono">{d.modo === 'percentual' ? `${Number(d.valor)}%` : fmt(d.valor)}</span></li>)}</ul>
+          </details>
         )
       })()}
 
@@ -144,8 +152,10 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
         </div>
       ) : (
         <>
+          <CampoBusca valor={busca} onChange={setBusca} placeholder={tipo === 'compra' ? 'Buscar compra: nome, valor (149), data (01/08)…' : 'Buscar conta fixa…'} largura={360} />
+          <details className="dv-filtros-det" open={!!(cartaoF || mesF || pessoaF || soPendentes)}>
+            <summary className="cad-sub">Filtros (cartão, fatura, pessoa…)</summary>
           <div className="dv-filtros">
-            <CampoBusca valor={busca} onChange={setBusca} placeholder={tipo === 'compra' ? 'Buscar compra: nome, valor (149), data (01/08)…' : 'Buscar conta fixa…'} largura={360} />
             {pessoasDaLista.length > 1 && (
               <select value={pessoaF} onChange={(e) => setPessoaF(e.target.value)} aria-label="Filtrar pela pessoa da compra">
                 <option value="">Todas as pessoas</option>
@@ -177,9 +187,10 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
             )}
             {filtroLigado && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setBusca(''); setCartaoF(''); setMesF(''); setPessoaF(''); setSoPendentes(false) }}>Limpar</button>}
           </div>
-          <div className="cad-sub" role="status">{filtrados.length === 0 ? 'Nada encontrado com esses filtros.' : `${filtrados.length} ${tipo === 'compra' ? (filtrados.length === 1 ? 'compra' : 'compras') : (filtrados.length === 1 ? 'conta fixa' : 'contas fixas')}${filtrados.length > 40 ? ' — mostrando as 40 mais recentes; refine a busca' : ''}`}</div>
+          </details>
+          <div className="cad-sub" role="status">{filtrados.length === 0 ? 'Nada encontrado com esses filtros.' : `${filtrados.length} ${tipo === 'compra' ? (filtrados.length === 1 ? 'compra' : 'compras') : (filtrados.length === 1 ? 'conta fixa' : 'contas fixas')}${filtrados.length > (filtroLigado ? 40 : 8) ? (filtroLigado ? ' — mostrando as 40 mais recentes; refine a busca' : ' — mostrando as 8 mais recentes; busque pelo nome ou valor') : ''}`}</div>
           <ul className="dv-resultados" aria-label="Resultados">
-            {filtrados.slice(0, 40).map((i) => (
+            {filtrados.slice(0, filtroLigado ? 40 : 8).map((i) => (
               <li key={i.id}>
                 <button type="button" className={`dv-res${i.id === refId ? ' ativo' : ''}`} onClick={() => escolher(i.id)}>
                   <span className="dv-res-nome"><b>{i.titulo}</b><small>{[i.data ? brData(i.data) : '', i.extra].filter(Boolean).join(' · ')}</small></span>
@@ -192,7 +203,8 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
         </>
       )}
 
-      <div className="dv-passo"><span className="dv-num">3</span> Quanto ela paga</div>
+      {!item ? <p className="cad-sub dv-dica">Escolha a compra acima para definir quanto {pessoa.trim() || 'ela'} paga.</p> : (<>
+      <div className="dv-passo"><span className="dv-num">3</span> Quanto <b>{pessoa.trim() || 'ela'}</b> paga</div>
       {parcelada && (
         <div className="dv-parcelas">
           <Pilulas rotulo="Quais parcelas" valor={escopo} onChange={setEscopo} opcoes={[['todas', `Todas (1 a ${nParc})`], ['algumas', 'Só algumas parcelas']]} />
@@ -211,8 +223,14 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
           )}
         </div>
       )}
+      <div className="dv-atalhos dv-atalhos-grandes" aria-label="Quanto ela paga">
+        <button type="button" className={`btn ${!outroValor && modo === 'percentual' && valor === '50' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => { setOutroValor(false); setModo('percentual'); setValor('50') }}>Metade (50%)</button>
+        <button type="button" className={`btn ${!outroValor && modo === 'percentual' && valor === '100' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => { setOutroValor(false); setModo('percentual'); setValor('100') }}>Tudo dela (100%)</button>
+        {jaDividido > 0 && <button type="button" className="btn btn-ghost" onClick={() => { setOutroValor(false); setModo('valor'); setValor(String(Math.max(0, Math.round((item.base - jaDividido) * 100) / 100))) }}>O que sobra ({fmt(Math.max(0, item.base - jaDividido))})</button>}
+        <button type="button" className={`btn ${outroValor ? 'btn-primary' : 'btn-ghost'}`} onClick={() => { setOutroValor(true); setModo('valor'); setValor('') }}>Outro valor…</button>
+      </div>
+      {outroValor && (<>
       <Pilulas rotulo="Como informar" valor={modoUso} onChange={(m) => { setModo(m); setValor('') }} opcoes={[['valor', parcelada ? 'Em reais (total da compra)' : `Em reais${tipo === 'fixo' ? ' (por mês)' : ''}`], ...(parcelada ? [['parcela', 'Em reais por parcela']] : []), ['percentual', 'Em porcentagem']]} />
-      {parcelada && <p className="cad-sub" style={{ margin: '4px 0 8px' }}>Compra em {nParc}× de {fmt(item.base / nParc)}. {parcial ? <>Ela paga só as parcelas <b>{intervalo.de} a {intervalo.ate}</b> ({intervalo.qtd}); nas outras você paga tudo.</> : <>A parte dela é dividida igualmente pelas parcelas.</>} Para ela pagar <b>tudo</b>, use 100%.</p>}
       <div className="dv-valor-linha">
         <div className="form-group">
           <label htmlFor="dv-valor">{modoUso === 'valor' ? 'Valor (R$)' : modoUso === 'parcela' ? 'Valor por parcela (R$)' : 'Porcentagem (%)'}</label>
@@ -220,18 +238,16 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
             ? <CampoDinheiro id="dv-valor" value={valor} onChange={setValor} />
             : <CampoDinheiro id="dv-valor" value={valor} onChange={setValor} prefixo={null} casas={2} placeholder="50" />}
         </div>
-        {item && (
-          <div className="dv-atalhos" aria-label="Atalhos">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setModo('percentual'); setValor('100') }}>Tudo dela (100%)</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setModo('percentual'); setValor('50') }}>Metade (50%)</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setModo('valor'); setValor(String(Math.max(0, Math.round((item.base - jaDividido) * 100) / 100))) }}>Tudo que sobra ({fmt(Math.max(0, item.base - jaDividido))})</button>
-          </div>
-        )}
       </div>
-      <div className="form-group" style={{ marginBottom: 12 }}>
-        <label htmlFor="dv-obs">Observação (opcional)</label>
-        <input id="dv-obs" value={obs} onChange={(e) => setObs(e.target.value)} />
-      </div>
+      </>)}
+      {parcelada && <p className="cad-sub" style={{ margin: '4px 0 8px' }}>Compra em {nParc}× de {fmt(item.base / nParc)}. {parcial ? <>Ela paga só as parcelas <b>{intervalo.de} a {intervalo.ate}</b> ({intervalo.qtd}); nas outras você paga tudo.</> : <>A parte dela é dividida igualmente pelas parcelas.</>} Para ela pagar <b>tudo</b>, use 100%.</p>}
+      <details className="dv-obs-det" open={!!obs}>
+        <summary className="cad-sub">Adicionar observação</summary>
+        <div className="form-group" style={{ marginBottom: 12 }}>
+          <label htmlFor="dv-obs">Observação (opcional)</label>
+          <input id="dv-obs" value={obs} onChange={(e) => setObs(e.target.value)} />
+        </div>
+      </details>
       {item && parte > 0 && !excede && (
         <div className="alert alert-blue">
           {pessoa.trim() || 'A pessoa'} paga {fmt(parte)}{tipo === 'fixo' ? ' por mês' : ''}{parcelada ? <> no total (<b>{qtdParc}× de {fmt(parte / qtdParc)}</b>{parcial ? <>, parcelas {intervalo.de} a {intervalo.ate}</> : ''})</> : ''}; a sua parte fica {fmt(item.base - jaDividido - parte)}{tipo === 'fixo' ? ' por mês' : ''}{parcelada ? <> (<b>{parcial ? `nas parcelas ${intervalo.de} a ${intervalo.ate} você paga ${fmt(Math.max(0, item.base / nParc * qtdParc - parte) / qtdParc)} por parcela` : `${nParc}× de ${fmt((item.base - jaDividido - parte) / nParc)}`}</b>)</> : ''}.
@@ -239,7 +255,8 @@ function NovaDivisao({ store, onFeito, pessoaInicial = '', aoEscolherPessoa }) {
       )}
       {excede && <div className="alert alert-red">A soma das partes passa do valor total ({fmt(item.base)}). Diminua o valor.</div>}
       <button className="btn btn-primary" disabled={!valido} onClick={salvar}>Salvar divisão</button>
-      {!valido && <span className="cad-sub" style={{ marginLeft: 10 }}>{!item ? 'Escolha a compra acima.' : !pessoa.trim() ? 'Diga quem paga a parte.' : !(v > 0) ? 'Informe quanto ela paga.' : ''}</span>}
+      {!valido && <span className="cad-sub" style={{ marginLeft: 10 }}>{!pessoa.trim() ? 'Diga com quem você divide.' : !(v > 0) ? `Informe quanto ${pessoa.trim()} paga.` : ''}</span>}
+      </>)}
     </div>
   )
 }
@@ -456,6 +473,7 @@ export default function Divididos({ store }) {
   const [buscaL, setBuscaL] = useState('')
   const [editando, setEditando] = useState(null) // divisão em edição
   const [cobrando, setCobrando] = useState(false)
+  const [novaAberta, setNovaAberta] = useState(false)
   const [telefoneDe, setTelefoneDe] = useState(null) // nome da pessoa cujo telefone está sendo editado
   const noInicio = !!store.inicioApp && mes <= store.inicioApp
 
@@ -527,7 +545,9 @@ export default function Divididos({ store }) {
         categorias contam só a sua parte; e o que a pessoa te devolve só entra na sua receita quando você marcar como recebido.
       </div>
 
-      <NovaDivisao store={store} pessoaInicial={pessoaF} aoEscolherPessoa={setPessoaF} />
+      {novaAberta
+        ? <NovaDivisao store={store} pessoaInicial={pessoaF} aoEscolherPessoa={setPessoaF} aoFechar={() => setNovaAberta(false)} />
+        : <button type="button" className="btn btn-primary dv-nova-btn" onClick={() => setNovaAberta(true)}>+ Nova divisão{pessoaF ? ` com ${pessoaF}` : ''}</button>}
       {cobrando && <CobrancaDivisao store={store} mes={mes} pessoas={pessoasDiv} inicial={pessoaF} aoFechar={() => setCobrando(false)} />}
       {telefoneDe && <TelefonePessoa store={store} nome={telefoneDe} aoFechar={() => setTelefoneDe(null)} />}
       {editando && <EditarDivisao store={store} divisao={editando} nomes={[...new Set([...pessoasDiv, ...(store.pessoas || []).map((p) => p.nome)])]} aoFechar={() => setEditando(null)} />}
