@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, Fragment, lazy, Suspense } from 'react'
+import { definirValoresOcultos } from './lib/utils'
 import { useStore } from './lib/useStore'
 import { ativarAcessibilidadeModais } from './lib/acessibilidadeModais'
 import { ativarRotulosAcessiveis } from './lib/acessibilidadeRotulos'
@@ -45,6 +46,8 @@ import { useVoltar } from './lib/useVoltar'
 import { grupoDaAba, areasVisiveis, areaDaAba, hashDaRota, rotaDoHash, rotaInicial, resolverRota, destinoDaArea, atalhoDaArea, ATALHOS, lerLembradas } from './lib/navegacao'
 
 const ICONES = {
+  olho: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  olhoOff: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94 M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19 M14.12 14.12a3 3 0 1 1-4.24-4.24 M1 1l22 22',
   movimentacoes: 'M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3',
   planejamento: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
   analises: 'M18 20V10 M12 20V4 M6 20v-6',
@@ -179,6 +182,9 @@ function AppLogado({ email }) {
   const [gruposFechados, setGruposFechados] = useState(() => {
     try { const v = JSON.parse(lerLocal('grupos_fechados', '[]')); return Array.isArray(v) ? v : [] } catch { return [] }
   })
+  // olhinho: esconde todos os valores em reais (como nos apps de banco); lembra a escolha neste aparelho
+  const [oculto, setOculto] = useState(() => { const o = lerLocal('ocultar_valores', '0') === '1'; definirValoresOcultos(o); return o })
+  const alternarOculto = () => setOculto((o) => { const n = !o; definirValoresOcultos(n); gravarLocal('ocultar_valores', n ? '1' : '0'); return n })
   const store = useStore(email)
   const online = useOnline()
 
@@ -335,6 +341,9 @@ function AppLogado({ email }) {
             <Icone nome="menu" size={20} />
           </button>
           <h1 className="topbar-titulo">{atual.label}</h1>
+          <button type="button" className="icon-btn topbar-olho" onClick={alternarOculto} aria-pressed={oculto} aria-label={oculto ? 'Mostrar valores' : 'Ocultar valores'} title={oculto ? 'Mostrar valores' : 'Ocultar valores'}>
+            <Icone nome={oculto ? 'olhoOff' : 'olho'} size={20} />
+          </button>
           <div className="topbar-sync" title={syncTexto}>
             <span className="topbar-sync-texto">{syncTexto}</span>
             <div className={`sync-dot ${sync}`} />
@@ -354,7 +363,7 @@ function AppLogado({ email }) {
             ))}
           </nav>
         )}
-        <ErroDeTela key={aba}>
+        <ErroDeTela key={`${aba}-${oculto ? 'o' : 'v'}`}>
         <Suspense fallback={<div className="page" role="status" aria-label="Carregando a tela"><div className="skeleton" style={{ height: 22, width: '40%', marginBottom: 14 }} /><div className="skeleton" style={{ height: 120 }} /></div>}>
           <Component store={store} irPara={irPara} sub={sub} aoMudarSub={mudarSub} />
         </Suspense>

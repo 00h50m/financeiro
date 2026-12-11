@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { RENDA_CAMPOS, fmt, fmtK, mesLabel, nowYM, rendaDigitada } from '../lib/utils'
+import { RENDA_CAMPOS, fmt, fmtK, mesLabel, nowYM, rendaDigitada, valoresOcultos } from '../lib/utils'
 import { perfilDeLinhas, fatorDe, valorFixoDe, baseDaFonte, fatorParaValor, proximoFator, projecaoRenda, planoDeReserva, resumoDaProjecao, temPerfil, mesesComFerias } from '../lib/rendaSazonal'
 import { lerNum } from '../lib/adiamentoPref'
 import { saldoMeta } from '../lib/metas'
@@ -16,7 +16,7 @@ const lerVisao = () => { try { return localStorage.getItem(CHAVE_VISAO) === 'val
 const gravarVisao = (v) => { try { localStorage.setItem(CHAVE_VISAO, v) } catch { /* segue sem lembrar */ } }
 // Texto digitado só vale se tiver algum dígito ("abc" não vira 0 sem querer).
 const textoValido = (t) => /\d/.test(String(t ?? ''))
-const emReais = (n) => Number(n).toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })
+const emReais = (n) => valoresOcultos() ? '••••' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })
 const r2 = (n) => Math.round(n * 100) / 100
 // Nomes da tela (o "Extra" não inclui as aulas particulares, que têm linha própria).
 const ROTULOS = { extra_sabrina: perfil.aulas ? 'Extra Sabrina (além das aulas)' : rotuloRenda('extra_sabrina', 'Extra') }

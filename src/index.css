@@ -1586,3 +1586,7 @@ input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-hei
 .dv-marcar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0; }
 .dv-pct-outro { display: inline-flex; align-items: center; gap: 6px; }
 .dv-res-li .dv-res { flex: 1; min-width: 0; }
+
+/* olhinho: ocultar valores */
+.topbar-olho { margin-left: auto; }
+.topbar-olho + .topbar-sync { margin-left: 8px; }

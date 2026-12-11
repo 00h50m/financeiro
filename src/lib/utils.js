@@ -27,13 +27,21 @@ export const RENDA_CAMPOS = [
 
 const MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
 
+// Modo "ocultar valores" (olhinho): todo valor em reais vira R$ ••••. A tela é remontada ao alternar (ver App.jsx).
+export const MASCARA_VALOR = 'R$ ••••'
+let valoresOcultosAgora = false
+export const definirValoresOcultos = (b) => { valoresOcultosAgora = !!b }
+export const valoresOcultos = () => valoresOcultosAgora
+
 export const fmt = (v) => {
+  if (valoresOcultosAgora) return MASCARA_VALOR
   const n = Number(v || 0)
   const valor = Math.abs(n) < 0.005 ? 0 : n // evita "R$ -0,00" (sobra de arredondamento)
   return 'R$ ' + valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export const fmtK = (v) => {
+  if (valoresOcultosAgora) return MASCARA_VALOR
   const n = Number(v || 0)
   return (n < 0 ? '-R$ ' : 'R$ ') + Math.abs(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
