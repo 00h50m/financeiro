@@ -1,3 +1,4 @@
+import { valoresOcultos, MASCARA_VALOR } from './utils.js'
 // Aulas particulares: regras de calendário, valores e estados. Tudo determinístico e testável, sem tela.
 // Convenções: valores em CENTAVOS inteiros · duração em MINUTOS · datas como texto 'AAAA-MM-DD' (data local, sem fuso).
 
@@ -290,7 +291,7 @@ export function resumoMes(aulas, previsaoInicial = []) {
 }
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
-const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const brl = (c) => valoresOcultos() ? MASCARA_VALOR : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 // Frase de comparação: planejado × realizado. Ex.: "Você começou o mês com 5 aulas previstas. Foram realizadas 3, cancelada 1 e não realizada 1."
 export function frasePrevistoRealizado(r) {
   const partes = []

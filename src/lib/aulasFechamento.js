@@ -1,3 +1,4 @@
+import { valoresOcultos, MASCARA_VALOR } from './utils.js'
 // Fechamento das aulas por aluno e ligação com a Renda. Tudo em centavos (aulas) — a conversão para reais acontece só em
 // `aulasPorMes`/`rendasComAulas`, que alimentam o resto do app (que trabalha em reais).
 import { aulasDoMes, contaNaPrevisao, duracaoEfetiva, mesDe, valorDaAula, diaDaSemana, DIAS, textoDuracao, gerarOcorrencias, valorAula, emPausa } from './aulas.js'
@@ -81,7 +82,7 @@ export const diferencaRecebimento = (fechamentoAnterior, novoValor) => (fechamen
 
 // ---------- mensagem para o responsável ----------
 
-const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const brl = (c) => valoresOcultos() ? MASCARA_VALOR : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const dataCurta = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 

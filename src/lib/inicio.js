@@ -1,5 +1,5 @@
 import { resumoDoMes, lerUsarSaldoAnterior } from './financeiro.js'
-import { gastosPorCategoria, nowYM, hojeSP, tituloCompra } from './utils.js'
+import { gastosPorCategoria, nowYM, hojeSP, tituloCompra, valoresOcultos, MASCARA_VALOR } from './utils.js'
 import { comprasLiquidas, fixosLiquidos } from './divisoes.js'
 
 const MS_DIA = 86400000
@@ -164,7 +164,7 @@ export function montarInicio(store, mes = nowYM(), hoje = hojeSP()) {
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 export function itensDeAtencao({ semRenda = false, atrasadas = { n: 0, valor: 0 }, proximos7 = { n: 0, valor: 0 }, faturasComDiferenca = [], faturasParaConciliar = 0, inboxPendentes = 0, recorrentes = 0, aReceber = [], dividasAtrasadas = 0, sazonal = null }) {
   const itens = []
-  const fmtR = (v) => `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const fmtR = (v) => valoresOcultos() ? MASCARA_VALOR : `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   if (atrasadas.n > 0) itens.push({ chave: 'vencidas', tom: 'erro', titulo: plural(atrasadas.n, 'conta vencida', 'contas vencidas'), detalhe: fmtR(atrasadas.valor), acao: { rotulo: 'Pagar', tela: 'pagamentos' } })
   if (dividasAtrasadas > 0) itens.push({ chave: 'dividas', tom: 'erro', titulo: plural(dividasAtrasadas, 'dívida atrasada', 'dívidas atrasadas'), detalhe: 'veja o plano de dívidas', acao: { rotulo: 'Abrir', tela: 'dividas' } })
   if (semRenda) itens.push({ chave: 'renda', tom: 'aviso', titulo: 'Renda do mês não cadastrada', detalhe: 'sem ela os números de sobra não fazem sentido', acao: { rotulo: 'Cadastrar', tela: 'renda' } })
