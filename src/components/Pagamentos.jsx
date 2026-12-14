@@ -213,12 +213,27 @@ export default function Pagamentos({ store, irPara, sub = null, aoMudarSub }) {
     if (item.tipo === 'fatura') return toggleCartao(item.ref)
     return toggleOutraConta(item.ref)
   }
+  // Ao pagar, pergunta a data (padrão: hoje) para poder informar a data certa quando o pagamento foi em outro dia.
+  async function perguntarData(texto) {
+    const d = await pedir({ titulo: 'Quando foi pago?', texto, valor: hojeSP(), campo: 'date', max: hojeSP(), confirmar: 'Marcar como paga' })
+    return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null
+  }
+  async function gravarData(item, d) { // a conta já foi marcada como paga (com a data de hoje); corrige para a data informada
+    if (!d || d === hojeSP()) return
+    const f = item.ref
+    if (item.tipo === 'fixo') return definirDataPagamentoFixo(f.id, f.mesPagamento || mes, d)
+    if (item.tipo === 'fatura') return definirDataPagamentoFatura(f.cartao_id, mes, d)
+    return mudarDataParcela(f, d)
+  }
   async function pagarUm(item) {
     if (ocupada) return
+    const data = item.pago ? null : await perguntarData(`${item.nome} · ${fmt(item.valor)}`)
+    if (!item.pago && !data) return
     setOcupada(true)
     try {
       const ok = await alternar(item)
       if (ok === false) return
+      if (!item.pago) await gravarData(item, data)
       setUltimo(item.pago ? null : { rotulo: `${item.nome} marcada como paga`, chaves: [item.chave] })
       setMarcadas((s) => { const n = new Set(s); n.delete(item.chave); return n })
     } finally { setOcupada(false) }
@@ -243,9 +258,11 @@ export default function Pagamentos({ store, irPara, sub = null, aoMudarSub }) {
       confirmar: 'Marcar como pagas',
     })
     if (!ok) return
+    const data = await perguntarData(`${marcadasValidas.length} ${marcadasValidas.length === 1 ? 'conta' : 'contas'} · ${fmt(totalMarcadas)}`)
+    if (!data) return
     setOcupada(true)
     const feitas = []
-    try { for (const i of marcadasValidas) { if ((await alternar(i)) !== false) feitas.push(i.chave) } } finally { setOcupada(false) }
+    try { for (const i of marcadasValidas) { if ((await alternar(i)) !== false) { feitas.push(i.chave); await gravarData(i, data) } } } finally { setOcupada(false) }
     setMarcadas(new Set())
     if (feitas.length) setUltimo({ rotulo: `${feitas.length} ${feitas.length === 1 ? 'conta marcada como paga' : 'contas marcadas como pagas'}`, chaves: feitas })
   }
