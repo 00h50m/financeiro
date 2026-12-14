@@ -108,7 +108,7 @@ export default function Faturas({ store, irPara }) {
   const [mes, setMes] = useState(nowYM())
   const [importadas, setImportadas] = useState([]) // lotes de importação concluídos (status de conciliação)
   const [ocupada, setOcupada] = useState(false)
-  const { confirmar, dialogo } = useDialogos()
+  const { confirmar, pedir, dialogo } = useDialogos()
   useEffect(() => { listarImportadas(sb, 60).then(setImportadas).catch(() => setImportadas([])) }, [])
   const s = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -207,8 +207,14 @@ export default function Faturas({ store, irPara }) {
   const idDaFatura = (l) => l.fatura?.id || `sem|${l.cartao.id}|${mes}`
   async function marcarPaga(l) {
     if (ocupada) return
+    let data = null
+    if (!l.fatura?.pago) { // ao pagar, pergunta a data (padrão: hoje)
+      const d = await pedir({ titulo: 'Quando foi pago?', texto: l.cartao.nome, valor: hojeSP(), campo: 'date', max: hojeSP(), confirmar: 'Marcar como paga' })
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return
+      data = d
+    }
     setOcupada(true)
-    try { await upsertFatura({ cartao_id: l.cartao.id, mes, pago: !l.fatura?.pago, data_pagamento: !l.fatura?.pago ? hojeSP() : null }) } finally { setOcupada(false) }
+    try { await upsertFatura({ cartao_id: l.cartao.id, mes, pago: !l.fatura?.pago, data_pagamento: data }) } finally { setOcupada(false) }
   }
   const informarValor = (l) => (l.fatura ? abrirEdicao(l.fatura) : abrirNova({ cartao_id: l.cartao.id, mes }))
   // Outros meses (resumo de uma linha cada): toque para abrir aquele mês
